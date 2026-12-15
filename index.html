@@ -1,0 +1,754 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="noite">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Kwid no tablet</title>
+<style>
+/* Letra DIN, a das placas de estrada (Bahnschrift no Windows, condensada do sistema no Android) */
+:root{--asfalto:#22364a;--faixa:#ffcf33;
+  --bg:#0f1f30;--sup:#182c41;--linha:#2a4259;--txt:#f4f7f9;--sub:#a9bccd;
+  --real:#ffcf33;--uso:#ff9257;--regen:#5cc8ff;--ok:#6fdc9f;--warn:#ffcf33;--bad:#ff8585;--aba:#f4f7f9;--abatxt:#0f1f30}
+[data-tema=dia]{--bg:#dfe7ed;--sup:#ffffff;--linha:#cbd7e0;--txt:#0d1d2b;--sub:#475b6c;
+  --real:#9a6a00;--uso:#c2410c;--regen:#0369a1;--ok:#13713f;--warn:#8a5a00;--bad:#b91c1c;--aba:#0d1d2b;--abatxt:#ffffff}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--txt)}
+body{font-family:Bahnschrift,"DIN Alternate","Roboto Condensed",sans-serif-condensed,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;
+  display:flex;flex-direction:column;-webkit-user-select:none;user-select:none;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible{outline:3px solid var(--regen);outline-offset:2px}
+header{display:flex;align-items:center;gap:8px;padding:12px 24px 8px}
+.pill{display:inline-flex;align-items:center;gap:9px;font-size:17px;color:var(--sub)}
+.dot{width:11px;height:11px;border-radius:50%;background:var(--sub)}
+.ok .dot{background:var(--ok)}.warn .dot{background:var(--warn)}.bad .dot{background:var(--bad)}
+.esp{flex:1}#hora{font-size:22px;font-weight:600;margin-right:10px}
+header button{padding:9px 14px;font-size:16px;color:var(--sub);border-radius:8px;background:var(--sup)}
+#alerta{display:none;margin:4px 24px 8px;padding:14px 18px;border-radius:8px;background:#a81e1e;color:#fff;font-size:20px;font-weight:600}
+main{flex:1;min-height:0;overflow-y:auto;padding:4px 24px 18px;transition:opacity .4s}
+main.velho{opacity:.45}
+.tela{display:none;min-height:100%}
+h2{font-size:18px;font-weight:400;color:var(--sub)}
+.v{font-size:38px;font-weight:600;line-height:1.1}
+.v small,.un{font-size:.5em;color:var(--sub);font-weight:400;margin-left:5px}
+.exp{font-size:17px;color:var(--sub);line-height:1.35}
+
+/* Dirigir */
+#t-dirigir.on{display:flex;flex-direction:column;justify-content:space-between;gap:16px}
+.topo{display:flex;justify-content:space-between;align-items:flex-end;gap:24px}
+.num{font-size:clamp(110px,min(21vw,36vh),250px);font-weight:600;line-height:.84;letter-spacing:-.03em;margin:10px 0 12px -4px;color:var(--real)}
+.num small{font-size:.22em;font-weight:400;color:var(--sub);letter-spacing:0;margin-left:10px}
+#realexp{font-size:21px}
+.lado{display:grid;gap:18px;text-align:right}
+.lado .v{font-size:clamp(38px,5.4vw,58px)}
+.lado h2 i{display:inline-block;margin-right:8px}
+.i-agora{width:0;height:0;border:7px solid transparent;border-top:12px solid var(--uso);border-bottom:0}
+.i-carro{width:4px;height:16px;background:var(--txt);vertical-align:-2px}
+.medidor{position:relative;padding:30px 2px 30px}
+.trilho2{height:12px;border-radius:999px;background:var(--linha);position:relative;overflow:hidden}
+.trilho2 b{position:absolute;inset:0 auto 0 0;border-radius:999px;background:linear-gradient(90deg,var(--uso),var(--real));transition:width .8s}
+.mk{position:absolute;transform:translateX(-50%);transition:left .8s}
+#mcarro{top:20px;width:3px;height:30px;border-radius:2px;background:var(--txt)}
+#magora{top:-6px}
+#km{position:absolute;left:0;right:0;bottom:0;height:18px;font-size:15px;color:var(--sub)}
+#km span{white-space:nowrap;position:absolute;transform:translateX(-50%)}#km span:first-child{transform:none}#km span:last-child{transform:translateX(-100%)}
+.tira{display:grid;grid-template-columns:1.1fr 1.1fr 1fr 1fr;border-top:2px solid var(--linha)}
+.tira>div{padding:14px 18px 0}.tira>div+div{border-left:2px solid var(--linha)}.tira>div:first-child{padding-left:0}
+.tira .v{font-size:clamp(38px,5.2vw,58px)}
+.heroi{min-width:0}
+.comp2{display:flex;gap:30px;margin-top:14px}
+.comp2 .v{font-size:clamp(28px,4vw,42px)}
+.veloc{display:flex;gap:12px;flex:none;align-self:center}
+.rel{position:relative;width:min(21vw,215px)}
+.rel svg{width:100%;display:block;overflow:visible}
+.rotg{text-align:center;font-size:16px;color:var(--sub);margin-top:-8px}
+.vcentro{position:absolute;left:0;right:0;top:60%;transform:translateY(-50%);text-align:center;pointer-events:none}
+.vcentro #kw,.vcentro #vel{font-size:clamp(30px,4.3vw,50px);font-weight:600;line-height:1}
+.vcentro #pdir{font-size:16px;color:var(--sub);margin-top:2px}
+.vcentro #vel small{font-size:.42em;color:var(--sub);margin-left:4px}
+
+/* Blocos das outras telas */
+.duas.on{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-content:start}
+.bloco{background:var(--sup);border-radius:10px;padding:18px 22px;min-width:0}
+.bloco>h3{font-size:22px;font-weight:600;margin-bottom:8px}
+.fx{display:grid;grid-template-columns:minmax(120px,170px) 1fr auto;gap:6px 14px;align-items:center;margin:6px 0 4px}
+.fx .nm{font-size:18px;color:var(--sub)}
+.fx .bar{height:16px;border-radius:8px;background:var(--linha);overflow:hidden}
+.fx .bar i{display:block;height:100%;border-radius:8px}
+.fx .q{font-size:19px;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.fx .q small{color:var(--sub);font-size:15px;margin-left:6px}
+.conc{font-size:18px;line-height:1.45;margin-top:10px}
+.largo{grid-column:1/-1}
+.ln{display:grid;grid-template-columns:1fr auto;align-items:baseline;column-gap:16px;padding:10px 0;border-top:1px solid var(--linha)}
+.ln .v{font-size:32px;text-align:right}.ln .exp{grid-column:1/-1;font-size:16px}
+.ln h2{font-size:19px;color:var(--txt)}
+.st{font-size:17px;font-weight:600;color:var(--ok);grid-column:1/-1}.st.warn{color:var(--warn)}.st.bad{color:var(--bad)}
+canvas{width:100%;height:190px;display:block;margin-top:6px}
+.leg{display:flex;gap:22px;font-size:17px;color:var(--sub)}
+.leg i{display:inline-block;width:20px;height:4px;margin-right:8px;vertical-align:middle}
+.tab{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:19px;white-space:nowrap}
+th{text-align:left;font-size:16px;color:var(--sub);font-weight:400;padding:0 14px 8px 0}
+td{padding:9px 14px 9px 0;border-top:1px solid var(--linha)}td small{color:var(--sub);margin-left:8px}
+.f-ok{color:var(--ok)}.f-av{color:var(--sub)}.f-fa{color:var(--bad);font-weight:600}
+
+nav{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:8px 24px 14px}
+#t-mapa.on{display:flex;flex-direction:column;gap:12px;height:100%}
+.mapinfo{display:flex;gap:26px;flex-wrap:wrap}
+.mapinfo .v{font-size:clamp(26px,3.4vw,38px)}
+#mapa{flex:1;min-height:320px;border-radius:14px;overflow:hidden;background:var(--sup)}
+.maph{font-size:16px;color:var(--sub)}
+.leaflet-container{background:var(--sup);font-family:inherit}
+.legm{display:flex;gap:16px;flex-wrap:wrap;font-size:15px;color:var(--sub)}
+.legm i{display:inline-block;width:16px;height:5px;border-radius:3px;margin-right:6px;vertical-align:middle}
+nav button{padding:15px 6px;border-radius:8px;font-size:22px;color:var(--sub);background:var(--sup)}
+nav button[aria-selected=true]{background:var(--aba);color:var(--abatxt);font-weight:600}
+@media (max-width:760px){header,nav,main{padding-left:14px;padding-right:14px}.topo{flex-direction:column;align-items:stretch}
+  .lado,.comp2{grid-template-columns:1fr 1fr}.rel{width:min(43vw,220px)}.tira{grid-template-columns:1fr 1fr;row-gap:6px}.tira>div:nth-child(3){border-left:0;padding-left:0}
+  .duas.on{grid-template-columns:minmax(0,1fr)}nav button{font-size:18px}#fs{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+#obd.ligado{background:var(--ok);color:#fff;border-color:transparent}
+</style>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#101418"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+<script>
+// motor.js - versao do painel que roda sozinha no tablet (Chrome Android 137+). SOMENTE LEITURA.
+// Fala com o adaptador OBD pelo Bluetooth (Web Serial), faz as mesmas contas do notebook
+// (calculo.ps1) e guarda o historico no proprio tablet. O resto do painel nao muda:
+// as chamadas a /dados, /trajeto e /gps sao respondidas aqui mesmo, sem servidor.
+(() => {
+'use strict';
+// DID, chave, bit ini, bit fim, resolucao, offset, rapido. valor = (bruto - offset) * resolucao
+const DIDS = [
+  ['222002','soc',24,39,0.02,0,1], ['222004','hv',24,39,0.5,0,1], ['223204','corrente',24,39,0.25,32768,1],
+  ['222001','temp',24,31,1,40,1], ['22320C','energia',24,39,0.005,0,1], ['2233F2','temp_max',24,31,1,40,0],
+  ['2234EF','temp_agua',24,31,1,40,0], ['22320A','pot_desc',24,31,0.5,0,0], ['22320B','pot_carga',24,31,0.5,0,0],
+  ['223206','soh',24,31,1,0,0], ['222005','bat12',24,39,0.01,0,0], ['222006','odometro',24,47,1,0,0],
+  ['223451','autonomia',24,39,1,0,0], ['2233EA','plugue',29,31,1,0,0], ['223202','estado',29,31,1,0,0],
+  ['22330C','isolamento',30,31,1,0,0], ['223042','inv_a',24,39,0.5,32768,1], ['222003','vel',24,39,0.01,0,1]
+];
+const SETUP = ['ATE0','ATL0','ATS1','ATH1','ATSP6','ATSH7E4','ATCRA7EC'];
+const HIST = ['2233D4','2233D5','2233D6','2233D7','2233D8','2233D9'];
+// Trava de seguranca: so estes comandos saem para o carro. Nada que escreva, apague ou programe.
+const PERMITIDOS = new Set(['ATZ','ATCRA', ...SETUP, ...DIDS.map(d => d[0]), ...HIST]);
+const PROIBIDO = /^(04|08|10|11|14|27|28|2E|2F|31|3[4-7]|3B|85)/i;
+const SPP = '00001101-0000-1000-8000-00805f9b34fb';
+const SIM = /[?&]sim=1/.test(location.search);
+const COLS = ['hora', ...DIDS.map(d => d[1])];
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const hoje = (d = new Date()) => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+const R = (x, d) => x == null || !isFinite(x) ? null : Math.round(x * 10 ** d) / 10 ** d;
+
+// ------------------------------------------------------------ contas (copia do calculo.ps1)
+const JANELA_KM = 10, MIN_KM = 3, PARADA_LONGA = 180, RITMO_S = 60;
+function novoCalc() {
+  return { dia: '', t: 0, vel: 0, kw: 0, km: 0, kwhMov: 0, kwhParado: 0, regen: 0, sMov: 0, sParado: 0, velMax: 0,
+    jan: [], janKm: 0, janKwh: 0, rit: [], ritKm: 0, ritKwh: 0, parada: 0, pend: 0, paradoKw: null,
+    real: null, agora: null, consumo: null, fxKm: [0,0,0,0], fxKwh: [0,0,0,0], fxS: [0,0,0,0],
+    forte: false, nForte: 0, sForte: 0, kwhForte: 0 };
+}
+function resetDia(c, dia) {
+  Object.assign(c, { dia, km: 0, kwhMov: 0, kwhParado: 0, regen: 0, sMov: 0, sParado: 0, velMax: 0,
+    fxKm: [0,0,0,0], fxKwh: [0,0,0,0], fxS: [0,0,0,0], forte: false, nForte: 0, sForte: 0, kwhForte: 0 });
+}
+function amostra(c, t, dia, vel, kw, energia, autonomia, plugue, maxVao = 30) {
+  if (vel == null || kw == null) return;
+  if (c.dia !== dia) resetDia(c, dia);
+  const dt = t - c.t, velMed = (vel + c.vel) / 2, kwMed = (kw + c.kw) / 2;
+  c.t = t; c.vel = vel; c.kw = kw;
+  if (dt > 0 && dt <= maxVao && !plugue) {
+    const dkm = velMed * dt / 3600, dkwh = -kwMed * dt / 3600;
+    if (dkwh < 0 && velMed >= 1.5) c.regen -= dkwh;
+    if (vel > c.velMax) c.velMax = vel;
+    const fx = velMed < 1.5 ? 0 : velMed < 30 ? 1 : velMed < 60 ? 2 : 3;
+    c.fxKm[fx] += dkm; c.fxKwh[fx] += dkwh; c.fxS[fx] += dt;
+    if (-kwMed >= 20) { if (!c.forte) c.nForte++; c.forte = true; c.sForte += dt; c.kwhForte += dkwh } else c.forte = false;
+    if (velMed >= 1.5) {
+      let extra = 0;
+      if (c.parada > 0 && c.parada <= PARADA_LONGA) { extra = c.pend; c.kwhMov += extra }
+      c.parada = 0; c.pend = 0; c.paradoKw = null;
+      c.km += dkm; c.kwhMov += dkwh; c.sMov += dt;
+      c.jan.push([dkm, dkwh + extra]); c.janKm += dkm; c.janKwh += dkwh + extra;
+      while (c.jan.length > 1 && (c.janKm - c.jan[0][0]) >= JANELA_KM) { const x = c.jan.shift(); c.janKm -= x[0]; c.janKwh -= x[1] }
+      c.rit.push([t, dkm, dkwh]); c.ritKm += dkm; c.ritKwh += dkwh;
+    } else {
+      const antes = c.parada; c.parada += dt; c.pend += dkwh; c.sParado += dt;
+      if (c.parada > PARADA_LONGA) { if (antes <= PARADA_LONGA) c.kwhParado += c.pend; else c.kwhParado += dkwh }
+      const a = Math.min(1, dt / Math.min(150, c.parada));
+      c.paradoKw = c.paradoKw == null ? -kwMed : c.paradoKw + a * (-kwMed - c.paradoKw);
+    }
+  }
+  while (c.rit.length && c.rit[0][0] < t - RITMO_S) { const x = c.rit.shift(); c.ritKm -= x[1]; c.ritKwh -= x[2] }
+  c.real = null; c.agora = null; c.consumo = null;
+  if (energia > 0) {
+    const base = autonomia > 5 ? energia / autonomia : 0.13;
+    const falta = Math.max(0, MIN_KM - c.janKm);
+    c.consumo = Math.max(0.06, (c.janKwh + base * falta) / Math.max(0.001, c.janKm + falta));
+    c.real = energia / c.consumo;
+    if (c.ritKm >= 0.15) c.agora = energia / Math.max(0.06, c.ritKwh / c.ritKm);
+  }
+}
+function resumo(c, energia, soc) {
+  const res = c.consumo && soc > 0 && energia > 0 ? Math.max(0, energia * (1 - 10 / soc)) / c.consumo : null;
+  const pk = c.parada >= 20 && c.paradoKw != null ? c.paradoKw : null;
+  return {
+    real: R(c.real, 0), agora: R(c.agora, 0), ate10: R(res, 0), kmkwh: c.consumo ? R(1 / c.consumo, 1) : null,
+    janela_km: R(c.janKm, 1), parado_kw: R(pk, 2), parado_kmh: pk != null && c.consumo ? R(pk / c.consumo, 1) : null,
+    dia_km: R(c.km, 1), dia_kwh: R(c.kwhMov + c.kwhParado, 2), dia_mov: R(c.kwhMov, 2), dia_parado: R(c.kwhParado, 2),
+    dia_regen: R(c.regen, 2), dia_kmkwh: c.km >= 1 && c.kwhMov > 0 ? R(c.km / c.kwhMov, 1) : null,
+    dia_min_mov: R(c.sMov / 60, 0), dia_min_par: R(c.sParado / 60, 0), vel_max: R(c.velMax, 0),
+    vel_med: c.sMov > 60 ? R(c.km / c.sMov * 3600, 0) : null,
+    fx: [0,1,2,3].map(i => ({ km: R(c.fxKm[i], 1), kwh: R(c.fxKwh[i], 2), min: R(c.fxS[i] / 60, 0),
+      kmkwh: c.fxKm[i] >= 0.5 && c.fxKwh[i] > 0.02 ? R(c.fxKm[i] / c.fxKwh[i], 1) : null })),
+    forte_n: c.nForte, forte_min: R(c.sForte / 60, 1), forte_kwh: R(c.kwhForte, 2)
+  };
+}
+
+// ------------------------------------------------------------ estado
+const E = { port: null, salva: null, reader: null, writer: null, buf: '', adaptador: false, erro: '',
+  vazios: 0, ultimaResp: 0, ciclo: 0, fila: [], v: {}, hist: [], cargas: [], proxHist: 0, traj: [],
+  ultimoLog: 0, calc: novoCalc(), religando: false, ocupado: false };
+DIDS.forEach(d => { E.v[d[1]] = null }); E.v.kw = null;
+
+// ------------------------------------------------------------ guardar no tablet (IndexedDB)
+let dbP = null;
+function db() {
+  if (!dbP) dbP = new Promise((ok, falha) => {
+    let q; try { q = indexedDB.open('kwid', 1) } catch (e) { falha(e); return }
+    q.onupgradeneeded = () => {
+      const b = q.result;
+      b.createObjectStore('linhas', { autoIncrement: true }).createIndex('dia', 'dia');
+      b.createObjectStore('gps', { autoIncrement: true }).createIndex('dia', 'dia');
+    };
+    q.onsuccess = () => ok(q.result); q.onerror = () => falha(q.error);
+  });
+  return dbP;
+}
+async function grava(loja, obj) { try { const b = await db(); b.transaction(loja, 'readwrite').objectStore(loja).add(obj) } catch (e) {} }
+async function doDia(loja, dia) {
+  try {
+    const b = await db();
+    return await new Promise(ok => { const q = b.transaction(loja).objectStore(loja).index('dia').getAll(dia); q.onsuccess = () => ok(q.result || []); q.onerror = () => ok([]) });
+  } catch (e) { return [] }
+}
+// Refaz as contas do dia quando o painel e reaberto (igual ao Import-Dia do notebook)
+async function importaDia() {
+  const dia = hoje(), corte = Date.now() / 1000 - 3600;
+  const linhas = (await doDia('linhas', dia)).sort((a, b) => a.t - b.t);
+  for (const p of linhas) {
+    const v = p.v, kw = v.hv != null && v.corrente != null ? v.hv * v.corrente / 1000 : null;
+    amostra(E.calc, p.t, dia, v.vel, kw, v.energia, v.autonomia, v.plugue, 45);
+    if (p.t >= corte && v.soc != null) E.hist.push([Math.round(p.t), v.soc, R(kw, 2), v.temp, v.vel, R(E.calc.real, 0), v.autonomia]);
+  }
+  for (const g of (await doDia('gps', dia))) E.traj.push(g.p);
+}
+
+// ------------------------------------------------------------ adaptador (Bluetooth)
+async function enviar(cmd, ms = 2000) {
+  if (!PERMITIDOS.has(cmd) || PROIBIDO.test(cmd)) throw new Error('BLOQUEADO: ' + cmd);
+  E.buf = '';
+  await E.writer.write(new TextEncoder().encode(cmd + '\r'));
+  const fim = Date.now() + ms;
+  while (Date.now() < fim && !E.buf.includes('>')) await sleep(15);
+  if (!E.buf.includes('>')) { E.vazios++; return null }
+  E.vazios = 0;
+  return E.buf.replace(/>/g, '').split(/[\r\n]+/).map(s => s.trim()).filter(s => s && s !== cmd).join(' ');
+}
+async function lerSempre(reader) {
+  const dec = new TextDecoder();
+  try { for (;;) { const { value, done } = await reader.read(); if (done) break; E.buf += dec.decode(value, { stream: true }) } } catch (e) {}
+}
+function valor(resp, l) {
+  if (!resp) return null;
+  const tok = resp.split(/\s+/).filter(Boolean);
+  for (let i = 0; i <= tok.length - 3; i++) {
+    if (tok[i] === '62' && tok[i + 1] === l[0].substr(2, 2) && tok[i + 2] === l[0].substr(4, 2)) {
+      const bits = tok.slice(i + 3).map(h => parseInt(h, 16).toString(2).padStart(8, '0')).join('');
+      const a = l[2] - 24, n = l[3] - l[2] + 1;
+      if (bits.length < a + n) return null;
+      const bruto = parseInt(bits.substr(a, n), 2);
+      return isNaN(bruto) ? null : Math.round((bruto - l[5]) * l[4] * 1000) / 1000;
+    }
+  }
+  return null;
+}
+// Junta os bytes de uma resposta ISO-TP (um quadro ou varios) da EVC
+function bytesUds(resp) {
+  if (!resp) return null;
+  const t = resp.split(/\s+/).filter(Boolean), out = [];
+  let total = -1, i = 0;
+  while (i < t.length) {
+    if (t[i] !== '7EC') { i++; continue }
+    let k = i + 1; while (k < t.length && t[k] !== '7EC') k++;
+    if (k > i + 1) {
+      const q = t.slice(i + 1, k).map(h => parseInt(h, 16)); let ini;
+      switch (q[0] >> 4) { case 0: total = q[0] & 15; ini = 1; break; case 1: total = ((q[0] & 15) << 8) + q[1]; ini = 2; break; case 2: ini = 1; break; default: ini = q.length }
+      for (let m = ini; m < q.length; m++) out.push(q[m]);
+    }
+    i = k;
+  }
+  if (total >= 0 && out.length > total) out.length = total;
+  return out;
+}
+function historico(d) {
+  const l = [];
+  for (let n = 0; n < 10; n++) {
+    const km = (d['2233D4'][3 * n] << 16) + (d['2233D4'][3 * n + 1] << 8) + d['2233D4'][3 * n + 2];
+    if (!(km > 0)) continue;
+    l.push({ km, motivo: d['2233D5'][n], tipo: d['2233D6'][n], soc: R(((d['2233D7'][2 * n] << 8) + d['2233D7'][2 * n + 1]) * 0.2, 1),
+      temp: d['2233D8'][n] - 40, min: (d['2233D9'][2 * n] << 8) + d['2233D9'][2 * n + 1] });
+  }
+  return l.reverse();
+}
+async function lerHistorico() {
+  E.proxHist = Date.now() + 5 * 60000;
+  const d = {};
+  for (const did of HIST) {
+    const b = bytesUds(await enviar(did, 3000));
+    if (!b || b.length < 4 || b[0] !== 0x62) return;
+    d[did] = b.slice(3);
+  }
+  try { E.cargas = historico(d) } catch (e) {}
+}
+
+async function abrir(port) {
+  await port.open({ baudRate: 38400 });
+  E.port = port; E.writer = port.writable.getWriter(); E.reader = port.readable.getReader(); E.buf = '';
+  lerSempre(E.reader);
+  if (await enviar('ATZ', 5000) == null) throw new Error('adaptador não respondeu');
+  for (const c of SETUP) await enviar(c);
+  E.adaptador = true; E.erro = ''; E.vazios = 0; E.fila = []; E.proxHist = 0;
+  botao();
+}
+async function fechar(motivo) {
+  const p = E.port; E.port = null; E.adaptador = false; E.erro = motivo || '';
+  try { await E.reader.cancel() } catch (e) {} try { E.reader.releaseLock() } catch (e) {}
+  try { E.writer.releaseLock() } catch (e) {}
+  try { if (p) await p.close() } catch (e) {}
+  botao(); religar();
+}
+function religar() {
+  if (E.religando || !E.salva) return;
+  E.religando = true; botao();
+  setTimeout(async () => {
+    E.religando = false;
+    if (E.port) return;
+    try { await abrir(E.salva) } catch (e) { await fechar(e.message) }
+  }, 5000);
+}
+
+// ------------------------------------------------------------ ciclo de leitura
+function completar() {
+  const v = E.v;
+  v.kw = v.hv != null && v.corrente != null ? R(v.hv * v.corrente / 1000, 2) : null;
+  const t = Date.now() / 1000;
+  amostra(E.calc, t, hoje(), v.vel, v.kw, v.energia, v.autonomia, v.plugue);
+  if (v.soc != null) {
+    E.hist.push([Math.round(t), v.soc, v.kw, v.temp, v.vel, R(E.calc.real, 0), v.autonomia]);
+    if (E.hist.length > 3600) E.hist.splice(0, E.hist.length - 3600);
+  }
+  if (!SIM && v.soc != null && Date.now() - E.ultimoLog >= 10000) {
+    E.ultimoLog = Date.now();
+    const s = {}; DIDS.forEach(d => { s[d[1]] = v[d[1]] });
+    grava('linhas', { dia: hoje(), t, v: s });
+  }
+}
+async function passo() {
+  if (!E.port) { await sleep(250); return }
+  if (!E.fila.length) {
+    completar(); E.ciclo++;
+    for (const l of DIDS) if (l[6] || E.ciclo % 5 === 1) E.fila.push(l);
+    if (Date.now() >= E.proxHist) await lerHistorico();
+  }
+  const l = E.fila.shift();
+  const x = valor(await enviar(l[0]), l);
+  E.v[l[1]] = x;
+  if (x != null) E.ultimaResp = Date.now();
+  if (E.vazios >= 8) throw new Error('adaptador parou de responder');
+}
+async function laco() {
+  for (;;) { try { await passo() } catch (e) { if (E.port) await fechar(e.message); else await sleep(500) } }
+}
+// Simulador (abrir com ?sim=1): dados de mentira, para testar sem o carro
+async function lacoSim() {
+  // copia da leitura real de 21/11/2026
+  const ex = {
+    '2233D4': '01 82 22 01 82 6E 01 82 BF 01 83 52 01 83 89 01 84 03 01 84 0F 01 84 3A 01 84 B1 01 85 07',
+    '2233D5': '01 00 03 00 00 01 00 01 01 00', '2233D6': '00 00 01 00 00 00 00 00 00 00',
+    '2233D7': '01 33 01 F4 01 87 01 F4 01 F4 01 9B 01 F4 01 EE 01 7F 01 F4',
+    '2233D8': '49 4B 46 4B 47 4B 4B 46 4D 50', '2233D9': '00 52 00 C4 00 0C 00 D3 00 3E 00 76 00 3E 00 26 00 79 00 B9'
+  };
+  E.cargas = historico(Object.fromEntries(Object.entries(ex).map(([k, s]) => [k, s.split(' ').map(h => parseInt(h, 16))])));
+  E.adaptador = true;
+  for (;;) {
+    const s = Date.now() / 1000, v = E.v;
+    v.soc = R(62 - (s % 900) / 60, 2); v.hv = R(268 + v.soc / 10 + 3 * Math.sin(s / 7), 1);
+    v.corrente = R(-30 * Math.sin(s / 15) - 8, 2); v.temp = 29; v.temp_max = 30; v.temp_agua = 41;
+    v.energia = R(v.soc * 0.24, 2); v.pot_desc = 50; v.pot_carga = 37; v.soh = 89; v.bat12 = 13.3;
+    v.odometro = 99654; v.autonomia = Math.round(v.soc * 2); v.plugue = 0; v.estado = 5; v.isolamento = 0; v.inv_a = 0;
+    v.vel = Math.max(0, R(45 + 40 * Math.sin(s / 40), 1));
+    E.ultimaResp = Date.now(); completar(); await sleep(2000);
+  }
+}
+
+// ------------------------------------------------------------ respostas no lugar do servidor
+function dados(url) {
+  const m = /desde=(\d+)/.exec(url), desde = m ? +m[1] : 0;
+  return { adaptador: E.adaptador, carro: Date.now() - E.ultimaResp < 15000, erro: E.erro, simulado: SIM, porta: 'Bluetooth',
+    v: E.v, r: resumo(E.calc, E.v.energia, E.v.soc), cargas: E.cargas, hist: E.hist.filter(p => p[0] > desde) };
+}
+const fetchOriginal = window.fetch.bind(window);
+const json = o => new Response(JSON.stringify(o), { headers: { 'Content-Type': 'application/json' } });
+window.fetch = async (u, op) => {
+  const s = typeof u === 'string' ? u : u.url;
+  if (s.startsWith('/dados')) return json(dados(s));
+  if (s.startsWith('/trajeto')) return json({ pts: E.traj });
+  if (s.startsWith('/gps')) {
+    try {
+      const g = JSON.parse(op.body), v = E.v;
+      if (g.lat != null && g.lon != null) {
+        const p = [Math.round(Date.now() / 1000), g.lat, g.lon, v.energia, v.kw, v.plugue];
+        E.traj.push(p); if (E.traj.length > 20000) E.traj.shift();
+        if (!SIM) grava('gps', { dia: hoje(), p, spd: g.spd, acc: g.acc });
+      }
+    } catch (e) {}
+    return new Response('ok');
+  }
+  return fetchOriginal(u, op);
+};
+
+// ------------------------------------------------------------ botoes e tela acesa
+function botao() {
+  const b = document.getElementById('obd'); if (!b) return;
+  b.textContent = SIM ? 'Simulado' : E.adaptador ? 'Carro conectado' : E.religando || E.salva ? 'Reconectando…' : 'Conectar ao carro';
+  b.classList.toggle('ligado', E.adaptador);
+}
+async function conectar() {
+  if (SIM || E.port) return;
+  if (!('serial' in navigator)) { aviso('Este navegador não consegue falar com o adaptador. Use o Chrome atualizado (versão 137 ou mais nova).'); return }
+  let p;
+  try { p = await navigator.serial.requestPort({ allowedBluetoothServiceClassIds: [SPP], filters: [{ bluetoothServiceClassId: SPP }] }) }
+  catch (e) {
+    if (e.name !== 'TypeError') return;
+    try { p = await navigator.serial.requestPort() } catch (e2) { return }
+  }
+  E.salva = p;
+  try { await abrir(p) } catch (e) { await fechar(e.message) }
+  telaAcesa();
+}
+function aviso(t) { const a = document.getElementById('alerta'); if (a) { a.style.display = 'block'; a.textContent = t } }
+let trava = null;
+async function telaAcesa() { try { if ('wakeLock' in navigator && document.visibilityState === 'visible') trava = await navigator.wakeLock.request('screen') } catch (e) {} }
+document.addEventListener('visibilitychange', telaAcesa);
+
+async function exportar() {
+  const dia = hoje(), L = await doDia('linhas', dia), G = await doDia('gps', dia);
+  const iso = t => { const d = new Date(t * 1000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}T${d.toTimeString().slice(0, 8)}` };
+  const txt = [COLS.join(';'), ...L.sort((a, b) => a.t - b.t).map(p => [iso(p.t), ...DIDS.map(d => p.v[d[1]] ?? '')].join(';'))].join('\r\n');
+  const gps = ['hora;lat;lon;spd;acc;energia;kw;plugue', ...G.map(g => [iso(g.p[0]), g.p[1], g.p[2], g.spd ?? '', g.acc ?? '', g.p[3] ?? '', g.p[4] ?? '', g.p[5] ?? ''].join(';'))].join('\r\n');
+  for (const [nome, corpo] of [[`bateria_${dia}.csv`, txt], [`gps_${dia}.csv`, gps]]) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([corpo], { type: 'text/csv' })); a.download = nome;
+    document.body.appendChild(a); a.click(); a.remove(); await sleep(400);
+  }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  const o = document.getElementById('obd'), x = document.getElementById('exp');
+  if (o) o.onclick = conectar; if (x) x.onclick = exportar;
+  botao();
+});
+
+// ------------------------------------------------------------ partida
+(async () => {
+  if (!SIM) await importaDia();
+  if (SIM) { lacoSim(); return }
+  laco();
+  // Se o tablet ja deu permissao antes, reconecta sozinho, sem precisar tocar no botao
+  try {
+    const ps = 'serial' in navigator ? await navigator.serial.getPorts() : [];
+    if (ps.length) { E.salva = ps[0]; try { await abrir(ps[0]) } catch (e) { await fechar(e.message) } telaAcesa() }
+  } catch (e) {}
+  botao();
+})();
+})();
+
+</script>
+</head>
+<body>
+<header>
+  <div class="pill" id="st"><span class="dot"></span><span id="sttxt">conectando</span></div>
+  <div class="esp"></div><span id="hora"></span><button id="obd">Conectar ao carro</button><button id="exp">Baixar dados</button><button id="tema">Modo dia</button><button id="fs">Tela cheia</button>
+</header>
+<div id="alerta" role="alert"></div>
+
+<main id="main" class="velho">
+  <section class="tela" id="t-dirigir">
+    <div class="topo">
+      <div class="heroi"><h2>Você ainda consegue rodar</h2><div class="num" id="real">—</div><div class="exp" id="realexp">calculando pelo seu jeito de dirigir</div>
+        <div class="comp2">
+          <div><h2><i class="i-agora"></i>No ritmo de agora</h2><div class="v" id="agora">—</div></div>
+          <div><h2><i class="i-carro"></i>O carro mostra</h2><div class="v" id="aut">—</div></div>
+        </div>
+      </div>
+      <div class="veloc">
+        <div class="rel">
+          <svg viewBox="0 0 200 180" aria-hidden="true">
+            <path id="gtrack" fill="none" stroke="var(--linha)" stroke-width="15" stroke-linecap="round"/>
+            <path id="garco" fill="none" stroke="var(--uso)" stroke-width="15" stroke-linecap="round"/>
+            <line id="gzero" stroke="var(--sub)" stroke-width="3"/>
+            <line id="gpont" stroke="var(--txt)" stroke-width="5" stroke-linecap="round"/>
+          </svg>
+          <div class="vcentro"><div id="kw">—</div><div id="pdir">Potência</div></div>
+          <div class="rotg">Consumo</div>
+        </div>
+        <div class="rel">
+          <svg viewBox="0 0 200 180" aria-hidden="true">
+            <path id="gtrack2" fill="none" stroke="var(--linha)" stroke-width="15" stroke-linecap="round"/>
+            <path id="garco2" fill="none" stroke="var(--ok)" stroke-width="15" stroke-linecap="round"/>
+            <line id="gpont2" stroke="var(--txt)" stroke-width="5" stroke-linecap="round"/>
+          </svg>
+          <div class="vcentro"><div id="vel">—</div></div>
+          <div class="rotg">Velocidade</div>
+        </div>
+      </div>
+    </div>
+    <div class="medidor" aria-hidden="true"><div class="trilho2"><b id="barra"></b></div>
+      <div class="mk" id="mcarro"></div><div class="mk" id="magora"><div class="i-agora"></div></div><div id="km"></div></div>
+    <div class="tira">
+      <div><h2>Carga</h2><div class="v" id="soc">—</div><div class="exp" id="ate10"></div></div>
+      <div><h2>Consumo recente</h2><div class="v" id="kmkwh">—</div><div class="exp">km por kWh</div></div>
+      <div><h2>Energia que resta</h2><div class="v" id="ene2">—</div></div>
+      <div><h2>Rodou hoje</h2><div class="v" id="dkm2">—</div></div>
+    </div>
+  </section>
+
+  <section class="tela duas" id="t-consumo">
+    <div class="bloco"><h3>Hoje</h3>
+      <div class="ln"><h2>Rodou</h2><div class="v" id="dkm">—</div><div class="exp" id="dtempo"></div></div>
+      <div class="ln"><h2>Gastou</h2><div class="v" id="dkwh">—</div><div class="exp" id="dpartes"></div></div><div class="ln"><h2>Gasto parado agora</h2><div class="v" id="pkw">—</div><div class="exp" id="pexp"></div></div>
+    </div>
+    <div class="bloco"><h3>Seu jeito de dirigir</h3>
+      <div class="ln"><h2>Média andando</h2><div class="v" id="dmed">—</div></div>
+      <div class="ln"><h2>Recuperou nas freadas</h2><div class="v" id="dreg">—</div><div class="exp" id="dregkm"></div></div>
+      <div class="ln"><h2>Velocidade máxima</h2><div class="v" id="vmax">—</div><div class="exp" id="vmed"></div></div>
+    </div>
+    
+    <div class="bloco largo"><h3>Para onde foi a energia hoje</h3>
+      <div class="exp">quanto cada tipo de trecho gastou, e quantos km cada kWh rendeu nele</div>
+      <div class="fx" id="fx"></div>
+      <div class="conc" id="fxconc"></div>
+    </div>
+    <div class="bloco largo"><h3>Autonomia nos últimos 30 minutos, em km</h3><div class="leg"><span><i style="background:var(--real)"></i>real</span><span><i style="background:var(--sub)"></i>o carro mostra</span></div><canvas id="g1"></canvas></div>
+  </section>
+
+  <section class="tela duas" id="t-bateria">
+    <div class="bloco"><h3>Bateria grande</h3>
+      <div class="ln"><h2>Saúde</h2><div class="v" id="soh">—</div></div>
+      <div class="ln"><h2>Energia que resta</h2><div class="v" id="ene">—</div></div>
+      <div class="ln"><h2>Temperatura</h2><div class="v" id="t1">—</div><div class="st" id="t1s"></div><div class="exp" id="t2"></div></div>
+    </div>
+    <div class="bloco"><h3>Bateria de 12 V</h3>
+      <div class="ln"><h2>Tensão</h2><div class="v" id="v12">—</div><div class="st" id="v12s"></div></div>
+      <h3 style="margin:18px 0 8px;font-size:22px;font-weight:600">Segurança</h3>
+      <div class="ln"><h2>Isolamento da alta tensão</h2><div class="v" id="iso">—</div></div>
+    </div>
+    <div class="bloco largo"><h3>Potência nos últimos 30 minutos, em kW</h3><div class="exp">abaixo de zero gasta, acima recupera</div><canvas id="g2"></canvas></div>
+    <div class="bloco"><h3>Parte elétrica</h3>
+      <div class="ln"><h2>Tensão</h2><div class="v" id="hv">—</div></div><div class="ln"><h2>Corrente</h2><div class="v" id="amp">—</div></div></div>
+    <div class="bloco"><h3>Limites de agora</h3>
+      <div class="ln"><h2>Pode usar até</h2><div class="v" id="pdisp">—</div></div><div class="ln"><h2>Aceita carregar até</h2><div class="v" id="pcar">—</div></div>
+      <div class="exp">O carro baixa esses limites sozinho quando a bateria está quente, fria, muito vazia ou muito cheia. É proteção.</div></div>
+  </section>
+
+  <section class="tela duas" id="t-cargas">
+    <div class="bloco"><h3>Cabo</h3><div class="v" id="plug">—</div><div class="exp" id="est"></div></div>
+    <div class="bloco"><h3>Odômetro</h3><div class="v" id="odo">—</div></div>
+    <div class="bloco largo"><h3>Últimas 10 cargas</h3><div class="tab"><table><thead><tr><th>Quando</th><th>Parou em</th><th>Duração</th><th>Tipo</th><th>Temperatura</th><th>Como terminou</th></tr></thead><tbody id="cargas"></tbody></table></div></div>
+  </section>
+  <section class="tela" id="t-mapa">
+    <div class="mapinfo">
+      <div><h2>Rodou hoje</h2><div class="v" id="m_km">—</div></div>
+      <div><h2>Média</h2><div class="v" id="m_med">—</div></div>
+      <div><h2>Onde mais gastou</h2><div class="v" id="m_pico">—</div></div>
+      <div class="maph" id="m_hint" style="align-self:center"></div>
+    </div>
+    <div class="legm"><span><i style="background:var(--regen)"></i>recupera</span><span><i style="background:var(--real)"></i>gasto leve</span><span><i style="background:var(--uso)"></i>gasto alto (subida)</span><span><i style="background:var(--bad)"></i>muito alto</span><span>● carga</span></div>
+    <div id="mapa"></div>
+  </section>
+</main>
+
+<nav role="tablist">
+  <button role="tab" data-t="dirigir">Dirigir</button><button role="tab" data-t="consumo">Consumo</button>
+  <button role="tab" data-t="bateria">Bateria</button><button role="tab" data-t="cargas">Cargas</button><button role="tab" data-t="mapa">Mapa</button>
+</nav>
+
+<script>
+const $=id=>document.getElementById(id);
+const PLUG={0:'Desconectado',2:'Conectado',4:'Conectado',6:'2 cabos'},EST={1:'carga lenta',2:'carga rápida',3:'iniciando',4:'em transição',5:'uso normal',6:'troca rápida'},ISO={0:'Normal',1:'Falha 1',2:'Falha 2'};
+const nf=(x,d=0)=>x==null||isNaN(x)?'—':Number(x).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const u=(x,d,un)=>x==null?'—':`${nf(x,d)}<small>${un}</small>`;
+const hm=m=>m==null?'—':m>=60?`${Math.floor(m/60)} h ${String(Math.round(m%60)).padStart(2,'0')}`:`${Math.round(m)} min`;
+const guarda=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+let hist=[],ultimoT=0,falhas=0,aba='dirigir',escala=0;
+
+// tema: automatico pela hora; o botao troca e vale por 3 horas
+function tema(){const[t,ate]=(guarda('tema')||'').split('|');const h=new Date().getHours(),auto=h>=6&&h<18?'dia':'noite',x=t&&Date.now()<+ate?t:auto;
+  if(document.documentElement.dataset.tema!==x){document.documentElement.dataset.tema=x;desenhar()}$('tema').textContent=x==='dia'?'Modo noite':'Modo dia'}
+$('tema').onclick=()=>{guarda('tema',(document.documentElement.dataset.tema==='dia'?'noite':'dia')+'|'+(Date.now()+108e5));tema()};
+
+function abrir(t){aba=t;document.querySelectorAll('.tela').forEach(e=>e.classList.toggle('on',e.id==='t-'+t));
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));guarda('aba',t);$('main').scrollTop=0;desenhar()}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>abrir(b.dataset.t));
+function status(c,t){$('st').className='pill '+c;$('sttxt').textContent=t}
+function sinal(id,c,t){$(id).className='st '+c;$(id).textContent=t}
+
+function estrada(real,agora,carro){
+  const m=Math.max(100,Math.ceil(Math.max(real||0,carro||0)*1.08/50)*50),x=k=>Math.min(100,k/m*100)+'%';
+  if(m!==escala){escala=m;let s='';for(let k=0;k<=m;k+=50)s+=`<span style="left:${k/m*100}%">${k}${k===m?' km':''}</span>`;$('km').innerHTML=s}
+  $('barra').style.width=x(real||0);
+  for(const[id,k]of[['magora',agora],['mcarro',carro]]){$(id).style.display=k==null?'none':'';if(k!=null)$(id).style.left=x(k)}
+}
+
+function render(d){
+  const v=d.v||{},r=d.r||{},vivo=d.adaptador&&d.carro;
+  if(d.simulado)status('warn','simulado');else if(!d.adaptador)status('bad','adaptador desconectado');else if(!d.carro)status('warn','carro sem resposta');else status('ok','ao vivo');
+  $('main').classList.toggle('velho',!vivo);
+  const al=[];
+  if(vivo){
+    if(v.bat12!=null&&v.bat12<12.8)al.push(`Bateria de 12 V baixa: ${nf(v.bat12,1)} V`);
+    if(v.bat12>14.9)al.push(`Bateria de 12 V alta: ${nf(v.bat12,1)} V`);
+    if(v.temp_max>=48)al.push(`Bateria quente: ${v.temp_max} °C`);
+    if(v.isolamento===1||v.isolamento===2)al.push('Falha de isolamento da alta tensão');
+    if(v.soc!=null&&v.soc<15)al.push(`Carga baixa: ${nf(v.soc)}%`);
+  }
+  $('alerta').style.display=al.length?'block':'none';$('alerta').textContent=al.join('. ');
+
+  $('real').innerHTML=u(r.real,0,'km');
+  if(r.real!=null&&v.autonomia){const dif=r.real-v.autonomia;
+    $('realexp').textContent=Math.abs(dif)<=5?'igual ao que o carro mostra':`${nf(Math.abs(dif))} km a ${dif<0?'menos':'mais'} do que o carro mostra`}
+  $('agora').innerHTML=r.agora==null?(v.vel<1.5?'parado':'—'):r.agora>250?'250<small>km ou mais</small>':u(r.agora,0,'km');
+  $('aut').innerHTML=u(v.autonomia,0,'km');estrada(r.real,r.agora,v.autonomia);
+  $('soc').innerHTML=nf(v.soc,0)+'<span class="un">%</span>';$('soc').style.color=v.soc<15?'var(--bad)':'';
+  $('ate10').textContent=r.ate10==null?'':`${nf(r.ate10)} km até sobrar 10%`;
+  const kw=v.kw,rec=kw>.2;
+  $('kw').innerHTML=kw==null?'—':nf(Math.abs(kw),1)+'<span class="un">kW</span>';$('kw').style.color=kw==null?'':rec?'var(--regen)':kw<-15?'var(--uso)':'';
+  $('pdir').textContent=kw==null?'Potência':Math.abs(kw)<.3?'Parado':rec?(v.plugue?'Carregando':'Recuperando'):'Gastando';
+  velocimetro(kw);velGauge(v.vel);
+  $('vel').innerHTML=u(v.vel,0,'km/h');$('kmkwh').textContent=nf(r.kmkwh,1);
+  $('ene2').innerHTML=u(v.energia,1,'kWh');$('dkm2').innerHTML=u(r.dia_km,1,'km');
+
+  $('dkm').innerHTML=u(r.dia_km,1,'km');$('dtempo').textContent=`${hm(r.dia_min_mov)} andando, ${hm(r.dia_min_par)} parado`;
+  $('dkwh').innerHTML=u(r.dia_kwh,1,'kWh');$('dpartes').textContent=`${nf(r.dia_mov,1)} andando, ${nf(r.dia_parado,1)} em paradas longas`;
+  $('dmed').innerHTML=u(r.dia_kmkwh,1,'km por kWh');$('dreg').innerHTML=u(r.dia_regen,1,'kWh');
+  $('dregkm').textContent=r.dia_regen!=null&&r.kmkwh?`cerca de ${nf(r.dia_regen*r.kmkwh)} km de volta`:'';
+  $('pkw').innerHTML=r.parado_kw==null?(v.vel>=1.5?'Andando':'Medindo'):u(r.parado_kw,2,'kW');
+  $('pexp').textContent=r.parado_kmh==null?'O gasto aparece depois de 20 segundos parado.':`Você perde ${nf(r.parado_kmh,1)} km de autonomia a cada hora parado assim.`;
+  $('vmax').innerHTML=u(r.vel_max,0,'km/h');$('vmed').textContent=r.vel_med==null?'':`média de ${nf(r.vel_med)} km/h andando`;
+
+  $('soh').innerHTML=u(v.soh,0,'%');$('ene').innerHTML=u(v.energia,1,'kWh');const tm=v.temp_max??v.temp;$('t1').innerHTML=u(tm,0,'°C');
+  tm==null?sinal('t1s','',''):tm>=48?sinal('t1s','bad','muito quente'):tm>=43?sinal('t1s','warn','esquentando'):sinal('t1s','','normal');
+  $('t2').textContent=v.temp_agua==null?'':`água do sistema a ${v.temp_agua} °C`;
+  $('v12').innerHTML=u(v.bat12,1,'V');const b=v.bat12;b==null?sinal('v12s','',''):b<12.8?sinal('v12s','bad','baixa com o carro ligado'):b>14.9?sinal('v12s','bad','alta demais'):sinal('v12s','','normal com o carro ligado');
+  $('hv').innerHTML=u(v.hv,0,'V');$('amp').innerHTML=u(v.corrente,1,'A');
+  $('iso').textContent=v.isolamento==null?'—':ISO[v.isolamento]??v.isolamento;$('iso').style.color=v.isolamento===1||v.isolamento===2?'var(--bad)':'';
+  $('pdisp').innerHTML=u(v.pot_desc,0,'kW');$('pcar').innerHTML=u(v.pot_carga,0,'kW');
+
+  $('plug').textContent=v.plugue==null?'—':PLUG[v.plugue]??v.plugue;$('est').textContent=EST[v.estado]??'';
+  $('odo').innerHTML=u(v.odometro,0,'km');cargas(d.cargas||[],v.odometro);
+  faixas(r);
+}
+const FXN=['Parado (ar)','Até 30 km/h','30 a 60 km/h','Acima de 60'],FXS=['parado','devagar, até 30 km/h','na cidade, de 30 a 60 km/h','acima de 60 km/h'],FXC=['--sub','--regen','--ok','--uso'];
+let fxAntes='';
+function faixas(r){const f=r.fx;if(!f)return;const k=JSON.stringify(f)+r.forte_n;if(k===fxAntes)return;fxAntes=k;
+  const tot=f.reduce((a,x)=>a+Math.max(0,x.kwh||0),0)||1;
+  $('fx').innerHTML=f.map((x,i)=>{const p=Math.max(0,x.kwh||0)/tot*100;
+    const det=i===0?`${hm(x.min)}`:(x.kmkwh!=null?`${nf(x.kmkwh,1)} km/kWh`:`${nf(x.km,1)} km`);
+    return`<div class="nm">${FXN[i]}</div><div class="bar"><i style="width:${p.toFixed(1)}%;background:var(${FXC[i]})"></i></div><div class="q">${nf(x.kwh,1)} kWh<small>${det}</small></div>`}).join('');
+  const and=[1,2,3].filter(i=>f[i].kmkwh!=null);let t=[];
+  if(and.length>=2){const m=and.reduce((a,i)=>f[i].kmkwh>f[a].kmkwh?i:a),p=and.reduce((a,i)=>f[i].kmkwh<f[a].kmkwh?i:a);
+    t.push(`Onde o carro rende mais: <b>${FXS[m]}</b> (${nf(f[m].kmkwh,1)} km por kWh). Onde rende menos: <b>${FXS[p]}</b> (${nf(f[p].kmkwh,1)}).`)}
+  if((f[0].kwh||0)>0.1)t.push(`Parado gastou ${nf(f[0].kwh,1)} kWh, ${nf(f[0].kwh/tot*100)}% do dia. Isso é quase todo ar-condicionado.`);
+  t.push(r.forte_n?`Pé fundo (puxando 20 kW ou mais): ${r.forte_n} ${r.forte_n===1?'vez':'vezes'}, ${nf(r.forte_kwh,2)} kWh.`:'Nenhuma arrancada forte hoje.');
+  $('fxconc').innerHTML=t.join('<br>')}
+const MOT={0:['bateria cheia','f-ok'],1:['cabo retirado','f-av'],2:['queda de energia','f-fa'],3:['falha','f-fa'],4:['carga agendada','f-av']},TIPO={0:'tomada',1:'rápida',2:'troca rápida',4:'agendada'};
+let antes='';
+function cargas(l,odo){const k=JSON.stringify(l)+odo;if(k===antes)return;antes=k;
+  $('cargas').innerHTML=l.length?l.map(c=>{const[t,cl]=MOT[c.motivo]??['falha do carregador','f-fa'];
+    return`<tr><td>${odo>=c.km?`há ${nf(odo-c.km)} km`:''}<small>km ${nf(c.km)}</small></td><td>${nf(c.soc)}%</td><td>${hm(c.min)}</td><td>${TIPO[c.tipo]??c.tipo}</td><td>${c.temp} °C</td><td class="${cl}">${t}</td></tr>`}).join(''):'<tr><td colspan="6">Lendo do carro. Leva alguns segundos.</td></tr>'}
+
+// um grafico, um eixo. series: [indice no ponto, cor, espessura]
+function grafico(id,series,zero){
+  const cv=$(id),W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;if(!W||!H)return;
+  cv.width=W*dpr;cv.height=H*dpr;const g=cv.getContext('2d'),css=getComputedStyle(document.documentElement);g.scale(dpr,dpr);
+  const cor=n=>css.getPropertyValue(n).trim(),agora=Date.now()/1000,t0=agora-1800,L=44,T=10,w=W-L-8,h=H-T-28,pts=hist.filter(p=>p[0]>=t0);
+  let a=Infinity,b=-Infinity;for(const p of pts)for(const s of series)if(p[s[0]]!=null){a=Math.min(a,p[s[0]]);b=Math.max(b,p[s[0]])}
+  if(a>b){a=0;b=10}if(zero){a=Math.min(a,0);b=Math.max(b,0)}
+  const passo=[1,2,5,10,20,50,100].find(q=>(b-a)/q<=4)||100;a=Math.floor(a/passo)*passo;b=Math.ceil(b/passo)*passo;if(a===b)b+=passo;
+  const X=t=>L+(t-t0)/1800*w,Y=y=>T+(b-y)/(b-a)*h;
+  g.font='15px '+getComputedStyle(document.body).fontFamily;g.fillStyle=cor('--sub');g.textAlign='right';g.textBaseline='middle';
+  for(let y=a;y<=b+.001;y+=passo){const z=zero&&y===0;g.lineWidth=z?2:1;g.strokeStyle=cor(z?'--sub':'--linha');g.beginPath();g.moveTo(L,Y(y));g.lineTo(L+w,Y(y));g.stroke();g.fillText(nf(y),L-8,Y(y))}
+  g.textBaseline='alphabetic';for(const m of[30,20,10,0]){g.textAlign=m===0?'right':m===30?'left':'center';g.fillText(m?`${m} min atrás`:'agora',X(agora-m*60),H-5)}
+  for(const[i,c,e]of series){g.strokeStyle=cor(c);g.lineWidth=e;g.lineJoin='round';g.beginPath();let ant=null;
+    for(const p of pts){if(p[i]==null){ant=null;continue}ant!=null&&p[0]-ant<60?g.lineTo(X(p[0]),Y(p[i])):g.moveTo(X(p[0]),Y(p[i]));ant=p[0]}g.stroke()}
+}
+const GC={cx:100,cy:112,r:78},GP=a=>{const r=a*Math.PI/180;return[GC.cx+GC.r*Math.cos(r),GC.cy+GC.r*Math.sin(r)]};
+function garc(a0,a1){const[x0,y0]=GP(a0),[x1,y1]=GP(a1),L=Math.abs(a1-a0)>180?1:0,S=a1>a0?1:0;return`M${x0.toFixed(1)} ${y0.toFixed(1)} A${GC.r} ${GC.r} 0 ${L} ${S} ${x1.toFixed(1)} ${y1.toFixed(1)}`}
+const GANG=v=>v<0?-90-Math.min(50,-v)/50*120:-90+Math.min(40,v)/40*120;
+function setG(arcoId,pontId,a0,a1,cor){
+  $(arcoId).setAttribute('d',garc(a0,a1));$(arcoId).setAttribute('stroke',cor);
+  const r=a1*Math.PI/180,ix=GC.cx+(GC.r-20)*Math.cos(r),iy=GC.cy+(GC.r-20)*Math.sin(r),ox=GC.cx+(GC.r+2)*Math.cos(r),oy=GC.cy+(GC.r+2)*Math.sin(r);
+  $(pontId).setAttribute('x1',ix.toFixed(1));$(pontId).setAttribute('y1',iy.toFixed(1));$(pontId).setAttribute('x2',ox.toFixed(1));$(pontId).setAttribute('y2',oy.toFixed(1));$(pontId).setAttribute('stroke',cor);
+}
+let gpronto=false;
+function gaugeInit(){if(gpronto)return;$('gtrack').setAttribute('d',garc(-210,30));$('gtrack2').setAttribute('d',garc(-210,30));const[zx,zy]=GP(-90);$('gzero').setAttribute('x1',zx);$('gzero').setAttribute('y1',zy-9);$('gzero').setAttribute('x2',zx);$('gzero').setAttribute('y2',zy+3);gpronto=true}
+function velocimetro(kw){gaugeInit();const v=kw==null?0:kw,a=GANG(v),cor=kw==null?'var(--linha)':v>=0?'var(--regen)':'var(--uso)';setG('garco','gpont',-90,a,cor)}
+function velGauge(vel){gaugeInit();const f=vel==null?0:Math.max(0,Math.min(1,vel/130)),a=-210+f*240,cor=vel==null?'var(--linha)':'var(--ok)';setG('garco2','gpont2',-210,a,cor)}
+let L_map=null,L_linha=null,L_pos=null,L_cargas=[],L_init=false;
+function hakm(a,b){const R=6371,d=x=>x*Math.PI/180,dla=d(b[0]-a[0]),dlo=d(b[1]-a[1]);const h=Math.sin(dla/2)**2+Math.cos(d(a[0]))*Math.cos(d(b[0]))*Math.sin(dlo/2)**2;return 2*R*Math.asin(Math.min(1,Math.sqrt(h)))}
+function corKw(kw){if(kw==null)return getComputedStyle(document.documentElement).getPropertyValue('--sub').trim();const c=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();return kw>=0.3?c('--regen'):kw>-6?c('--real'):kw>-14?c('--uso'):c('--bad')}
+async function mapaTick(){
+  if(aba!=='mapa'||typeof L==='undefined')return;
+  if(!L_map){L_map=L.map('mapa',{attributionControl:false,zoomControl:true});L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(L_map);L_map.setView([-15.78,-47.93],12)}
+  L_map.invalidateSize();
+  let d;try{d=await(await fetch('/trajeto',{cache:'no-store'})).json()}catch(e){return}
+  const p=d.pts||[];
+  $('m_hint').textContent = p.length? '' : (gpsErro? 'Toque em Permitir localização e deixe o GPS do tablet ligado.' : 'Esperando o GPS do aparelho…');
+  if(!p.length)return;
+  if(L_linha){L_linha.forEach(x=>L_map.removeLayer(x));}L_cargas.forEach(x=>L_map.removeLayer(x));
+  L_linha=[];L_cargas=[];let km=0,pico=0,picoLL=null;
+  for(let i=1;i<p.length;i++){const a=[p[i-1][1],p[i-1][2]],b=[p[i][1],p[i][2]];const dkm=hakm(a,b);if(dkm>2)continue;km+=dkm;const kw=p[i][4];if(kw!=null&&-kw>pico){pico=-kw;picoLL=b}
+    L_linha.push(L.polyline([a,b],{color:corKw(kw),weight:6,opacity:.9}).addTo(L_map));}
+  for(const q of p){if(q[5]&&q[5]!=='0'&&q[5]!==0){L_cargas.push(L.circleMarker([q[1],q[2]],{radius:7,color:'#fff',weight:2,fillColor:getComputedStyle(document.documentElement).getPropertyValue('--regen').trim(),fillOpacity:1}).addTo(L_map))}}
+  const ult=p[p.length-1];if(!L_pos){L_pos=L.circleMarker([ult[1],ult[2]],{radius:9,color:'#fff',weight:3,fillColor:getComputedStyle(document.documentElement).getPropertyValue('--real').trim(),fillOpacity:1}).addTo(L_map)}else{L_pos.setLatLng([ult[1],ult[2]])}
+  if(!L_init){L_map.fitBounds(p.map(q=>[q[1],q[2]]),{padding:[30,30],maxZoom:16});L_init=true}
+  $('m_km').innerHTML=km.toFixed(1)+'<small> km</small>';
+  const en0=p.find(q=>q[3]!=null),en1=[...p].reverse().find(q=>q[3]!=null);const gasto=(en0&&en1)?en0[3]-en1[3]:null;
+  $('m_med').innerHTML=(gasto&&km>0.3)?(km/gasto).toFixed(1)+'<small> km/kWh</small>':'—';
+  $('m_pico').innerHTML=pico>0?pico.toFixed(0)+'<small> kW</small>':'—';
+}
+let gpsErro='';
+function gpsStart(){
+  if(!navigator.geolocation){gpsErro='sem GPS';return}
+  try{navigator.geolocation.watchPosition(p=>{gpsErro='';
+    fetch('/gps',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({lat:p.coords.latitude,lon:p.coords.longitude,spd:p.coords.speed,acc:p.coords.accuracy})}).catch(()=>{});
+  },e=>{gpsErro=e.message||'sem permissão'},{enableHighAccuracy:true,maximumAge:2000,timeout:15000})}catch(e){gpsErro=''+e}
+}
+function desenhar(){if(aba==='mapa')mapaTick();if(aba==='consumo')grafico('g1',[[6,'--sub',2],[5,'--real',3.5]]);if(aba==='bateria')grafico('g2',[[2,'--uso',2]],true)}
+let ocupado=false;
+async function tick(){if(ocupado)return;ocupado=true;
+  try{const d=await(await fetch('/dados?desde='+ultimoT,{cache:'no-store'})).json();falhas=0;
+    for(const p of d.hist){hist.push(p);ultimoT=p[0]}const c=Date.now()/1000-1900;while(hist.length&&hist[0][0]<c)hist.shift();
+    render(d);desenhar();tema();$('hora').textContent=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}
+  catch(e){if(++falhas>=3){status('bad','sem dados do carro');$('main').classList.add('velho')}}
+  ocupado=false}
+$('fs').onclick=()=>{const e=document.documentElement;if(!document.fullscreenElement)(e.requestFullscreen||e.webkitRequestFullscreen||(()=>{})).call(e);else(document.exitFullscreen||document.webkitExitFullscreen).call(document)};
+addEventListener('resize',desenhar);
+tema();const ini=guarda('aba');abrir($('t-'+ini)?ini:'dirigir');
+gpsStart();tick();setInterval(tick,1000);setInterval(()=>{if(aba==='mapa')mapaTick()},4000);
+</script>
+</body>
+</html>
