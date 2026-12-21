@@ -753,7 +753,18 @@ const MC=[
   {n:'Gasto alto',d:'subida ou arrancada',c:'#F2802E'},
   {n:'Muito alto',d:'subida forte ou pé no fundo',c:'#E5484D'}];
 const catKw=kw=>kw>=0.3?0:kw>-6?1:kw>-12?2:kw>-20?3:4;
-let L_map=null,L_fundo=null,L_tema='',L_cam=null,L_pos=null,L_init=false,L_pts=[],L_gLL=null,L_rLL=null,L_assin='';
+let L_map=null,L_fundo=null,L_tema='',L_cam=null,L_pos=null,L_init=false,L_pts=[],L_gLL=null,L_rLL=null,L_assin='',L_runs=[],L_trilha=null,L_zoomOk=false;
+// Ida e volta na mesma rua: cada trecho e desenhado deslocado para a DIREITA do sentido em que o carro andava
+// (mao de direcao). Descer e subir a mesma rua vira duas faixas lado a lado, sem uma cobrir a outra.
+function desloca(ll,px){if(ll.length<2)return ll;const P=ll.map(x=>L_map.latLngToLayerPoint(x)),n=P.length;
+  return P.map((q,i)=>{const a=P[Math.max(0,i-1)],b=P[Math.min(n-1,i+1)];let dx=b.x-a.x,dy=b.y-a.y;const m=Math.hypot(dx,dy);if(m<1e-6)return ll[i];dx/=m;dy/=m;
+    return L_map.layerPointToLatLng(L.point(q.x-dy*px,q.y+dx*px))})}
+function desenhaTrilha(){if(!L_map)return;if(L_trilha)L_map.removeLayer(L_trilha);L_trilha=L.layerGroup().addTo(L_map);
+  const contorno=L_tema==='Light'?'#ffffff':'#0b1622',off=L_map.getZoom()>=14?5:3;
+  const linhas=L_runs.map(r=>({c:r.c,ll:desloca(r.ll,off)}));
+  for(const r of linhas)L.polyline(r.ll,{color:contorno,weight:9,opacity:.95,lineCap:'round',lineJoin:'round',interactive:false}).addTo(L_trilha);
+  for(const r of linhas)L.polyline(r.ll,{color:MC[r.c].c,weight:5,opacity:1,lineCap:'round',lineJoin:'round',interactive:false}).addTo(L_trilha);
+  if(L_cam)L_cam.eachLayer(x=>x.bringToFront&&x.bringToFront())}
 function hakm(a,b){const R=6371,d=x=>x*Math.PI/180,dla=d(b[0]-a[0]),dlo=d(b[1]-a[1]);const h=Math.sin(dla/2)**2+Math.cos(d(a[0]))*Math.cos(d(b[0]))*Math.sin(dlo/2)**2;return 2*R*Math.asin(Math.min(1,Math.sqrt(h)))}
 function fundoMapa(){const t=document.documentElement.dataset.tema==='dia'?'Light':'Dark';if(t===L_tema)return;L_tema=t;
   const u=`https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_${t}_Gray_Base/MapServer/tile/{z}/{y}/{x}`;
@@ -767,7 +778,7 @@ async function mapaTick(){
   fundoMapa();L_map.invalidateSize();
   let d;try{d=await(await fetch('/trajeto',{cache:'no-store'})).json()}catch(e){return}
   const p=d.pts||[];
-  $('m_hint').textContent=p.length?'Toque nos botões para ir até o ponto no mapa.':(gpsErro?'Toque em Permitir localização e deixe o GPS do aparelho ligado.':'Esperando o GPS do aparelho…');
+  $('m_hint').textContent=p.length?'Cada sentido fica do seu lado da rua: descida e subida da mesma rua aparecem lado a lado. Toque nos botões para ir até o ponto.':(gpsErro?'Toque em Permitir localização e deixe o GPS do aparelho ligado.':'Esperando o GPS do aparelho…');
   const assin=p.length+'|'+L_tema;if(assin===L_assin)return;L_assin=assin;
   // trechos: junta pontos seguidos da mesma cor
   const km=[0,0,0,0,0],kwh=[0,0,0,0,0],runs=[],todos=[];let run=null,pg=0,pr=0;L_gLL=null;L_rLL=null;
@@ -780,14 +791,13 @@ async function mapaTick(){
     if(!run||run.c!==c){run={c,ll:[a]};runs.push(run)}run.ll.push(b);todos.push(a,b)}
   L_pts=p.map(q=>[q[1],q[2]]);
   if(L_cam)L_map.removeLayer(L_cam);L_cam=L.layerGroup().addTo(L_map);
-  const contorno=L_tema==='Light'?'#ffffff':'#0b1622';
-  for(const r of runs)L.polyline(r.ll,{color:contorno,weight:12,opacity:.95,lineCap:'round',lineJoin:'round',interactive:false}).addTo(L_cam);
-  for(const r of runs)L.polyline(r.ll,{color:MC[r.c].c,weight:6,opacity:1,lineCap:'round',lineJoin:'round',interactive:false}).addTo(L_cam);
+  L_runs=runs;if(!L_zoomOk){L_map.on('zoomend',desenhaTrilha);L_zoomOk=true}
   for(const q of p)if(q[5]&&q[5]!=='0'&&q[5]!==0)L.circleMarker([q[1],q[2]],{radius:8,color:'#fff',weight:3,fillColor:MC[0].c,fillOpacity:1,interactive:false}).addTo(L_cam);
   if(L_gLL&&pg>=6)pino(L_gLL,`${pg.toFixed(0)} kW`,MC[4].c).addTo(L_cam);
   if(L_rLL&&pr>=3)pino(L_rLL,`+${pr.toFixed(0)} kW`,MC[0].c).addTo(L_cam);
   if(p.length){const u=p[p.length-1],ll=[u[1],u[2]];if(!L_pos)L_pos=L.marker(ll,{icon:L.divIcon({className:'',html:'<div class="voce"></div>',iconSize:[0,0]}),zIndexOffset:1000}).addTo(L_map);else L_pos.setLatLng(ll)}
   if(!L_init&&L_pts.length){L_map.fitBounds(L_pts,{padding:[40,40],maxZoom:16});L_init=true}
+  desenhaTrilha();
   // painel ao lado
   const tkm=km.reduce((a,b)=>a+b,0);
   $('m_km').innerHTML=tkm.toFixed(1)+'<small> km</small>';
