@@ -123,12 +123,12 @@ nav button[aria-selected=true]{background:var(--aba);color:var(--abatxt);font-we
 'use strict';
 // DID, chave, bit ini, bit fim, resolucao, offset, rapido. valor = (bruto - offset) * resolucao
 const DIDS = [
-  ['222002','soc',24,39,0.02,0,1], ['222004','hv',24,39,0.5,0,1], ['223204','corrente',24,39,0.25,32768,1],
-  ['222001','temp',24,31,1,40,1], ['22320C','energia',24,39,0.005,0,1], ['2233F2','temp_max',24,31,1,40,0],
+  ['222002','soc',24,39,0.02,0,0], ['222004','hv',24,39,0.5,0,1], ['223204','corrente',24,39,0.25,32768,1],
+  ['222001','temp',24,31,1,40,0], ['22320C','energia',24,39,0.005,0,0], ['2233F2','temp_max',24,31,1,40,0],
   ['2234EF','temp_agua',24,31,1,40,0], ['22320A','pot_desc',24,31,0.5,0,0], ['22320B','pot_carga',24,31,0.5,0,0],
   ['223206','soh',24,31,1,0,0], ['222005','bat12',24,39,0.01,0,0], ['222006','odometro',24,47,1,0,0],
   ['223451','autonomia',24,39,1,0,0], ['2233EA','plugue',29,31,1,0,0], ['223202','estado',29,31,1,0,0],
-  ['22330C','isolamento',30,31,1,0,0], ['223042','inv_a',24,39,0.5,32768,1], ['222003','vel',24,39,0.01,0,1]
+  ['22330C','isolamento',30,31,1,0,0], ['223042','inv_a',24,39,0.5,32768,0], ['222003','vel',24,39,0.01,0,1]
 ];
 const SETUP = ['ATE0','ATL0','ATS1','ATH1','ATSP6','ATSH7E4','ATCRA7EC'];
 const HIST = ['2233D4','2233D5','2233D6','2233D7','2233D8','2233D9'];
@@ -248,19 +248,31 @@ async function importaDia() {
 }
 
 // ------------------------------------------------------------ adaptador (Bluetooth)
-async function enviar(cmd, ms = 2000) {
+// O Bluetooth do tablet e mais lento que o do notebook: espera mais, e se uma resposta atrasar,
+// deixa ela chegar e joga fora antes do proximo pedido (senao as respostas ficam trocadas).
+async function enviar(cmd, ms = 3000) {
   if (!PERMITIDOS.has(cmd) || PROIBIDO.test(cmd)) throw new Error('BLOQUEADO: ' + cmd);
+  if (E.atrasada) { const f = Date.now() + 1500; while (Date.now() < f && !E.buf.includes('>')) await sleep(20); E.atrasada = false }
   E.buf = '';
   await E.writer.write(new TextEncoder().encode(cmd + '\r'));
   const fim = Date.now() + ms;
   while (Date.now() < fim && !E.buf.includes('>')) await sleep(15);
-  if (!E.buf.includes('>')) { E.vazios++; return null }
+  if (!E.buf.includes('>')) { E.vazios++; E.atrasada = true; return null }
   E.vazios = 0;
   return E.buf.replace(/>/g, '').split(/[\r\n]+/).map(s => s.trim()).filter(s => s && s !== cmd).join(' ');
 }
-async function lerSempre(reader) {
+// Le tudo o que chega. Se o Bluetooth soluçar (erro que nao derruba a porta), pega outro leitor e segue,
+// em vez de parar de ler e ter que reconectar do zero.
+async function lerSempre(port) {
   const dec = new TextDecoder();
-  try { for (;;) { const { value, done } = await reader.read(); if (done) break; E.buf += dec.decode(value, { stream: true }) } } catch (e) {}
+  while (E.port === port && port.readable) {
+    const r = port.readable.getReader(); E.reader = r;
+    try { for (;;) { const { value, done } = await r.read(); if (done) break; E.buf += dec.decode(value, { stream: true }) } }
+    catch (e) { E.soluco = (E.soluco || 0) + 1 }
+    finally { try { r.releaseLock() } catch (e) {} }
+    if (E.port !== port) break;
+    await sleep(50);
+  }
 }
 function valor(resp, l) {
   if (!resp) return null;
@@ -305,7 +317,7 @@ function historico(d) {
   return l.reverse();
 }
 async function lerHistorico() {
-  E.proxHist = Date.now() + 5 * 60000;
+  E.proxHist = Date.now() + 15 * 60000;
   const d = {};
   for (const did of HIST) {
     const b = bytesUds(await enviar(did, 3000));
@@ -316,12 +328,13 @@ async function lerHistorico() {
 }
 
 async function abrir(port) {
-  await port.open({ baudRate: 38400 });
-  E.port = port; E.writer = port.writable.getWriter(); E.reader = port.readable.getReader(); E.buf = '';
-  lerSempre(E.reader);
-  if (await enviar('ATZ', 5000) == null) throw new Error('adaptador não respondeu');
+  // bufferSize grande: o padrao (255 bytes) estoura com as respostas longas e derruba a leitura
+  await port.open({ baudRate: 38400, bufferSize: 16384 });
+  E.port = port; E.writer = port.writable.getWriter(); E.buf = ''; E.atrasada = false;
+  lerSempre(port);
+  if (await enviar('ATZ', 6000) == null) throw new Error('adaptador não respondeu');
   for (const c of SETUP) await enviar(c);
-  E.adaptador = true; E.erro = ''; E.vazios = 0; E.fila = []; E.proxHist = 0;
+  E.adaptador = true; E.erro = ''; E.vazios = 0; E.fila = []; E.proxHist = Date.now() + 20000;
   botao();
 }
 async function fechar(motivo) {
@@ -366,9 +379,9 @@ async function passo() {
   }
   const l = E.fila.shift();
   const x = valor(await enviar(l[0]), l);
-  E.v[l[1]] = x;
-  if (x != null) E.ultimaResp = Date.now();
-  if (E.vazios >= 8) throw new Error('adaptador parou de responder');
+  // resposta atrasada nao apaga o ultimo valor bom (a tela nao fica piscando)
+  if (x != null) { E.v[l[1]] = x; E.ultimaResp = Date.now() }
+  if (E.vazios >= 15) throw new Error('adaptador parou de responder');
 }
 async function laco() {
   for (;;) { try { await passo() } catch (e) { if (E.port) await fechar(e.message); else await sleep(500) } }
