@@ -148,7 +148,8 @@ const DIDS = [
   ['223451','autonomia',24,39,1,0,0], ['2233EA','plugue',29,31,1,0,0], ['223202','estado',29,31,1,0,0],
   ['22330C','isolamento',30,31,1,0,0], ['223042','inv_a',24,39,0.5,32768,0], ['222003','vel',24,39,0.01,0,1]
 ];
-const SETUP = ['ATE0','ATL0','ATS1','ATH1','ATSP6','ATSH7E4','ATCRA7EC'];
+// ATAT2: o adaptador aprende o tempo de resposta do carro e para de esperar a mais (deixa cada leitura mais rapida)
+const SETUP = ['ATE0','ATL0','ATS1','ATH1','ATSP6','ATSH7E4','ATCRA7EC','ATAT2'];
 const HIST = ['2233D4','2233D5','2233D6','2233D7','2233D8','2233D9'];
 // Trava de seguranca: so estes comandos saem para o carro. Nada que escreva, apague ou programe.
 const PERMITIDOS = new Set(['ATZ','ATCRA', ...SETUP, ...DIDS.map(d => d[0]), ...HIST]);
@@ -272,7 +273,11 @@ async function enviar(cmd, ms = 3000) {
   if (!PERMITIDOS.has(cmd) || PROIBIDO.test(cmd)) throw new Error('BLOQUEADO: ' + cmd);
   if (E.atrasada) { const f = Date.now() + 1500; while (Date.now() < f && !E.buf.includes('>')) await sleep(20); E.atrasada = false }
   E.buf = '';
-  await E.writer.write(new TextEncoder().encode(cmd + '\r'));
+  // " 1" no fim de uma leitura (servico 22) = "so espera 1 resposta": o adaptador devolve na hora,
+  // em vez de ficar esperando outras centrais responderem. Continua sendo so leitura.
+  // (o historico de cargas vem em varios pedacos, entao ele fica sem o " 1")
+  const extra = E.um && /^22/.test(cmd) && !HIST.includes(cmd) ? ' 1' : '';
+  await E.writer.write(new TextEncoder().encode(cmd + extra + '\r'));
   const fim = Date.now() + ms;
   while (Date.now() < fim && !E.buf.includes('>')) await sleep(15);
   if (!E.buf.includes('>')) { E.vazios++; E.atrasada = true; return null }
@@ -352,6 +357,10 @@ async function abrir(port) {
   lerSempre(port);
   if (await enviar('ATZ', 6000) == null) throw new Error('adaptador não respondeu');
   for (const c of SETUP) await enviar(c);
+  // testa se este adaptador entende o " 1"; se responder "?", volta ao jeito normal
+  E.um = true;
+  const t = await enviar('222004');
+  if (t && t.includes('?')) E.um = false;
   E.adaptador = true; E.erro = ''; E.vazios = 0; E.fila = []; E.proxHist = Date.now() + 20000;
   botao();
 }
@@ -389,11 +398,19 @@ function completar() {
   }
 }
 async function passo() {
-  if (!E.port) { await sleep(250); return }
+  // so le depois que a conexao terminou de ser montada (antes, os pedidos se misturavam com os da conexao
+  // e o adaptador "nao respondia", derrubando tudo de novo)
+  if (!E.port || !E.adaptador) { await sleep(100); return }
   if (!E.fila.length) {
     completar(); E.ciclo++;
-    for (const l of DIDS) if (l[6] || E.ciclo % 5 === 1) E.fila.push(l);
-    if (Date.now() >= E.proxHist) await lerHistorico();
+    const agora = Date.now(); if (E.iniCiclo) E.cicloMs = E.cicloMs ? E.cicloMs * 0.8 + (agora - E.iniCiclo) * 0.2 : agora - E.iniCiclo; E.iniCiclo = agora;
+    botao();
+    // Antes: a cada 5 voltas lia os 18 dados de uma vez (uns 3 s sem atualizar potencia e velocidade).
+    // Agora: toda volta le os 3 rapidos (potencia e velocidade) + 1 dado lento, em rodizio.
+    const lentos = DIDS.filter(l => !l[6]);
+    for (const l of DIDS) if (l[6]) E.fila.push(l);
+    E.fila.push(lentos[(E.lentoI = ((E.lentoI || 0) + 1) % lentos.length)]);
+    if (agora >= E.proxHist) await lerHistorico();
   }
   const l = E.fila.shift();
   const x = valor(await enviar(l[0]), l);
@@ -455,7 +472,7 @@ window.fetch = async (u, op) => {
 // ------------------------------------------------------------ botoes e tela acesa
 function botao() {
   const b = document.getElementById('obd'); if (!b) return;
-  b.textContent = SIM ? 'Simulado' : E.adaptador ? 'Carro conectado' : E.religando || E.salva ? 'Reconectando…' : 'Conectar ao carro';
+  b.textContent = SIM ? 'Simulado' : E.adaptador ? 'Carro conectado' + (E.cicloMs ? ' · ' + (E.cicloMs / 1000).toFixed(1).replace('.', ',') + ' s' : '') :E.religando || E.salva ? 'Reconectando…' : 'Conectar ao carro';
   b.classList.toggle('ligado', E.adaptador);
 }
 async function conectar() {
@@ -826,7 +843,7 @@ async function tick(){if(ocupado)return;ocupado=true;
 $('fs').onclick=()=>{const e=document.documentElement;if(!document.fullscreenElement)(e.requestFullscreen||e.webkitRequestFullscreen||(()=>{})).call(e);else(document.exitFullscreen||document.webkitExitFullscreen).call(document)};
 addEventListener('resize',desenhar);
 tema();const ini=guarda('aba');abrir($('t-'+ini)?ini:'dirigir');
-gpsStart();tick();setInterval(tick,1000);setInterval(()=>{if(aba==='mapa')mapaTick()},4000);
+gpsStart();tick();setInterval(tick,500);setInterval(()=>{if(aba==='mapa')mapaTick()},4000);
 </script>
 </body>
 </html>
