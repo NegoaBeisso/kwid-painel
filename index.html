@@ -95,14 +95,32 @@ td{padding:9px 14px 9px 0;border-top:1px solid var(--linha)}td small{color:var(-
 .f-ok{color:var(--ok)}.f-av{color:var(--sub)}.f-fa{color:var(--bad);font-weight:600}
 
 nav{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:8px 24px 14px}
-#t-mapa.on{display:flex;flex-direction:column;gap:12px;height:100%}
-.mapinfo{display:flex;gap:26px;flex-wrap:wrap}
-.mapinfo .v{font-size:clamp(26px,3.4vw,38px)}
-#mapa{flex:1;min-height:320px;border-radius:14px;overflow:hidden;background:var(--sup)}
-.maph{font-size:16px;color:var(--sub)}
+#t-mapa.on{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;height:100%}
+#mapa{min-height:320px;height:100%;border-radius:16px;overflow:hidden;background:var(--sup)}
 .leaflet-container{background:var(--sup);font-family:inherit}
-.legm{display:flex;gap:16px;flex-wrap:wrap;font-size:15px;color:var(--sub)}
-.legm i{display:inline-block;width:16px;height:5px;border-radius:3px;margin-right:6px;vertical-align:middle}
+.leaflet-control-attribution{font-size:10px;background:transparent!important;color:var(--sub)}
+.leaflet-control-attribution a{color:var(--sub)}
+.mside{background:var(--sup);border-radius:16px;padding:18px 18px 14px;display:flex;flex-direction:column;gap:14px;overflow:auto}
+.mtop{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mtop h2{font-size:15px}.mtop .v{font-size:34px;line-height:1.05}
+.cats{display:flex;flex-direction:column;gap:10px}
+.cat{display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.cat>i{grid-row:span 2;align-self:stretch;border-radius:4px}
+.cat b{font-size:18px;font-weight:600}
+.cat .q{font-size:18px;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.cat .d{font-size:14px;color:var(--sub)}
+.cat .p{grid-column:2/4;height:6px;border-radius:3px;background:var(--linha);overflow:hidden}
+.cat .p span{display:block;height:100%;border-radius:3px}
+.cat.zero{opacity:.45}
+.dest{display:flex;flex-direction:column;gap:8px}
+.dest button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:48px;padding:10px 14px;border-radius:12px;border:1px solid var(--linha);background:transparent;color:var(--txt);font:inherit;font-size:17px;cursor:pointer;text-align:left}
+.dest button strong{font-size:20px;font-variant-numeric:tabular-nums}
+.dest button:disabled{opacity:.45;cursor:default}
+.maph{font-size:15px;color:var(--sub);line-height:1.4}
+.pin{display:inline-block;width:max-content;padding:5px 10px;border-radius:20px;font-weight:700;font-size:14px;color:#fff;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.35);border:2px solid #fff;transform:translate(-50%,-130%)}
+.pin:after{content:'';position:absolute;left:50%;bottom:-7px;margin-left:-6px;border:6px solid transparent;border-top-color:#fff;border-bottom:0}
+.voce{width:20px;height:20px;border-radius:50%;background:var(--real);border:3px solid #fff;box-shadow:0 0 0 6px color-mix(in srgb,var(--real) 30%,transparent);transform:translate(-50%,-50%)}
+@media(max-width:900px){#t-mapa.on{grid-template-columns:minmax(0,1fr);height:auto}#mapa{height:55vh}}
 nav button{padding:15px 6px;border-radius:8px;font-size:22px;color:var(--sub);background:var(--sup)}
 nav button[aria-selected=true]{background:var(--aba);color:var(--abatxt);font-weight:600}
 @media (max-width:760px){header,nav,main{padding-left:14px;padding-right:14px}.topo{flex-direction:column;align-items:stretch}
@@ -583,14 +601,20 @@ window.addEventListener('DOMContentLoaded', () => {
     <div class="bloco largo"><h3>Últimas 10 cargas</h3><div class="tab"><table><thead><tr><th>Quando</th><th>Parou em</th><th>Duração</th><th>Tipo</th><th>Temperatura</th><th>Como terminou</th></tr></thead><tbody id="cargas"></tbody></table></div></div>
   </section>
   <section class="tela" id="t-mapa">
-    <div class="mapinfo">
-      <div><h2>Rodou hoje</h2><div class="v" id="m_km">—</div></div>
-      <div><h2>Média</h2><div class="v" id="m_med">—</div></div>
-      <div><h2>Onde mais gastou</h2><div class="v" id="m_pico">—</div></div>
-      <div class="maph" id="m_hint" style="align-self:center"></div>
-    </div>
-    <div class="legm"><span><i style="background:var(--regen)"></i>recupera</span><span><i style="background:var(--real)"></i>gasto leve</span><span><i style="background:var(--uso)"></i>gasto alto (subida)</span><span><i style="background:var(--bad)"></i>muito alto</span><span>● carga</span></div>
     <div id="mapa"></div>
+    <aside class="mside">
+      <div class="mtop">
+        <div><h2>Rodou hoje</h2><div class="v" id="m_km">—</div></div>
+        <div><h2>Média</h2><div class="v" id="m_med">—</div></div>
+      </div>
+      <div class="cats" id="m_cats"></div>
+      <div class="dest">
+        <button id="m_bgasto" disabled><span>Onde mais gastou</span><strong id="m_pico">—</strong></button>
+        <button id="m_breg" disabled><span>Onde mais recuperou</span><strong id="m_preg">—</strong></button>
+        <button id="m_btudo"><span>Ver o trajeto inteiro</span><strong>⤢</strong></button>
+      </div>
+      <div class="maph" id="m_hint"></div>
+    </aside>
   </section>
 </main>
 
@@ -720,28 +744,59 @@ let gpronto=false;
 function gaugeInit(){if(gpronto)return;$('gtrack').setAttribute('d',garc(-210,30));$('gtrack2').setAttribute('d',garc(-210,30));const[zx,zy]=GP(-90);$('gzero').setAttribute('x1',zx);$('gzero').setAttribute('y1',zy-9);$('gzero').setAttribute('x2',zx);$('gzero').setAttribute('y2',zy+3);gpronto=true}
 function velocimetro(kw){gaugeInit();const v=kw==null?0:kw,a=GANG(v),cor=kw==null?'var(--linha)':v>=0?'var(--regen)':'var(--uso)';setG('garco','gpont',-90,a,cor)}
 function velGauge(vel){gaugeInit();const f=vel==null?0:Math.max(0,Math.min(1,vel/130)),a=-210+f*240,cor=vel==null?'var(--linha)':'var(--ok)';setG('garco2','gpont2',-210,a,cor)}
-let L_map=null,L_linha=null,L_pos=null,L_cargas=[],L_init=false;
+// Mapa: fundo simples (CARTO), trajeto pintado pelo gasto, painel ao lado com cada cor.
+// kw negativo = gastando; positivo = recuperando (freada/descida) ou carregando.
+const MC=[
+  {n:'Recuperando',d:'freada e descida devolvem energia',c:'#1FA2E0'},
+  {n:'Gasto leve',d:'plano, devagar',c:'#22B573'},
+  {n:'Gasto médio',d:'acelerando, ritmo de cidade',c:'#E8B923'},
+  {n:'Gasto alto',d:'subida ou arrancada',c:'#F2802E'},
+  {n:'Muito alto',d:'subida forte ou pé no fundo',c:'#E5484D'}];
+const catKw=kw=>kw>=0.3?0:kw>-6?1:kw>-12?2:kw>-20?3:4;
+let L_map=null,L_fundo=null,L_tema='',L_cam=null,L_pos=null,L_init=false,L_pts=[],L_gLL=null,L_rLL=null,L_assin='';
 function hakm(a,b){const R=6371,d=x=>x*Math.PI/180,dla=d(b[0]-a[0]),dlo=d(b[1]-a[1]);const h=Math.sin(dla/2)**2+Math.cos(d(a[0]))*Math.cos(d(b[0]))*Math.sin(dlo/2)**2;return 2*R*Math.asin(Math.min(1,Math.sqrt(h)))}
-function corKw(kw){if(kw==null)return getComputedStyle(document.documentElement).getPropertyValue('--sub').trim();const c=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();return kw>=0.3?c('--regen'):kw>-6?c('--real'):kw>-14?c('--uso'):c('--bad')}
+function fundoMapa(){const t=document.documentElement.dataset.tema==='dia'?'Light':'Dark';if(t===L_tema)return;L_tema=t;
+  const u=`https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_${t}_Gray_Base/MapServer/tile/{z}/{y}/{x}`;
+  if(L_fundo)L_fundo.setUrl(u);else L_fundo=L.tileLayer(u,{maxZoom:19,maxNativeZoom:16,attribution:'© Esri, HERE, Garmin, © OpenStreetMap'}).addTo(L_map);L_assin=''}
+function pino(ll,txt,cor){return L.marker(ll,{icon:L.divIcon({className:'',html:`<div class="pin" style="background:${cor};position:relative">${txt}</div>`,iconSize:[0,0]}),interactive:false})}
 async function mapaTick(){
   if(aba!=='mapa'||typeof L==='undefined')return;
-  if(!L_map){L_map=L.map('mapa',{attributionControl:false,zoomControl:true});L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(L_map);L_map.setView([-15.78,-47.93],12)}
-  L_map.invalidateSize();
+  if(!L_map){L_map=L.map('mapa',{zoomControl:false,attributionControl:true});L_map.attributionControl.setPrefix(false);L.control.zoom({position:'bottomright'}).addTo(L_map);L_map.setView([-15.78,-47.93],12);
+    $('m_btudo').onclick=()=>{if(L_pts.length)L_map.flyToBounds(L_pts,{padding:[40,40],maxZoom:16,duration:.6})};
+    $('m_bgasto').onclick=()=>{if(L_gLL)L_map.flyTo(L_gLL,17,{duration:.6})};$('m_breg').onclick=()=>{if(L_rLL)L_map.flyTo(L_rLL,17,{duration:.6})}}
+  fundoMapa();L_map.invalidateSize();
   let d;try{d=await(await fetch('/trajeto',{cache:'no-store'})).json()}catch(e){return}
   const p=d.pts||[];
-  $('m_hint').textContent = p.length? '' : (gpsErro? 'Toque em Permitir localização e deixe o GPS do tablet ligado.' : 'Esperando o GPS do aparelho…');
-  if(!p.length)return;
-  if(L_linha){L_linha.forEach(x=>L_map.removeLayer(x));}L_cargas.forEach(x=>L_map.removeLayer(x));
-  L_linha=[];L_cargas=[];let km=0,pico=0,picoLL=null;
-  for(let i=1;i<p.length;i++){const a=[p[i-1][1],p[i-1][2]],b=[p[i][1],p[i][2]];const dkm=hakm(a,b);if(dkm>2)continue;km+=dkm;const kw=p[i][4];if(kw!=null&&-kw>pico){pico=-kw;picoLL=b}
-    L_linha.push(L.polyline([a,b],{color:corKw(kw),weight:6,opacity:.9}).addTo(L_map));}
-  for(const q of p){if(q[5]&&q[5]!=='0'&&q[5]!==0){L_cargas.push(L.circleMarker([q[1],q[2]],{radius:7,color:'#fff',weight:2,fillColor:getComputedStyle(document.documentElement).getPropertyValue('--regen').trim(),fillOpacity:1}).addTo(L_map))}}
-  const ult=p[p.length-1];if(!L_pos){L_pos=L.circleMarker([ult[1],ult[2]],{radius:9,color:'#fff',weight:3,fillColor:getComputedStyle(document.documentElement).getPropertyValue('--real').trim(),fillOpacity:1}).addTo(L_map)}else{L_pos.setLatLng([ult[1],ult[2]])}
-  if(!L_init){L_map.fitBounds(p.map(q=>[q[1],q[2]]),{padding:[30,30],maxZoom:16});L_init=true}
-  $('m_km').innerHTML=km.toFixed(1)+'<small> km</small>';
-  const en0=p.find(q=>q[3]!=null),en1=[...p].reverse().find(q=>q[3]!=null);const gasto=(en0&&en1)?en0[3]-en1[3]:null;
-  $('m_med').innerHTML=(gasto&&km>0.3)?(km/gasto).toFixed(1)+'<small> km/kWh</small>':'—';
-  $('m_pico').innerHTML=pico>0?pico.toFixed(0)+'<small> kW</small>':'—';
+  $('m_hint').textContent=p.length?'Toque nos botões para ir até o ponto no mapa.':(gpsErro?'Toque em Permitir localização e deixe o GPS do aparelho ligado.':'Esperando o GPS do aparelho…');
+  const assin=p.length+'|'+L_tema;if(assin===L_assin)return;L_assin=assin;
+  // trechos: junta pontos seguidos da mesma cor
+  const km=[0,0,0,0,0],kwh=[0,0,0,0,0],runs=[],todos=[];let run=null,pg=0,pr=0;L_gLL=null;L_rLL=null;
+  for(let i=1;i<p.length;i++){const a=[p[i-1][1],p[i-1][2]],b=[p[i][1],p[i][2]],dkm=hakm(a,b),dt=p[i][0]-p[i-1][0];
+    if(dkm>2||dt>120||dt<0){run=null;continue}
+    const kw=p[i][4];if(kw==null){run=null;continue}
+    if(p[i][5]&&p[i][5]!=='0'&&p[i][5]!==0){run=null;continue}
+    const c=catKw(kw);km[c]+=dkm;kwh[c]+=Math.abs(kw)*dt/3600;
+    if(-kw>pg){pg=-kw;L_gLL=b}if(kw>pr){pr=kw;L_rLL=b}
+    if(!run||run.c!==c){run={c,ll:[a]};runs.push(run)}run.ll.push(b);todos.push(a,b)}
+  L_pts=p.map(q=>[q[1],q[2]]);
+  if(L_cam)L_map.removeLayer(L_cam);L_cam=L.layerGroup().addTo(L_map);
+  const contorno=L_tema==='Light'?'#ffffff':'#0b1622';
+  for(const r of runs)L.polyline(r.ll,{color:contorno,weight:12,opacity:.95,lineCap:'round',lineJoin:'round',interactive:false}).addTo(L_cam);
+  for(const r of runs)L.polyline(r.ll,{color:MC[r.c].c,weight:6,opacity:1,lineCap:'round',lineJoin:'round',interactive:false}).addTo(L_cam);
+  for(const q of p)if(q[5]&&q[5]!=='0'&&q[5]!==0)L.circleMarker([q[1],q[2]],{radius:8,color:'#fff',weight:3,fillColor:MC[0].c,fillOpacity:1,interactive:false}).addTo(L_cam);
+  if(L_gLL&&pg>=6)pino(L_gLL,`${pg.toFixed(0)} kW`,MC[4].c).addTo(L_cam);
+  if(L_rLL&&pr>=3)pino(L_rLL,`+${pr.toFixed(0)} kW`,MC[0].c).addTo(L_cam);
+  if(p.length){const u=p[p.length-1],ll=[u[1],u[2]];if(!L_pos)L_pos=L.marker(ll,{icon:L.divIcon({className:'',html:'<div class="voce"></div>',iconSize:[0,0]}),zIndexOffset:1000}).addTo(L_map);else L_pos.setLatLng(ll)}
+  if(!L_init&&L_pts.length){L_map.fitBounds(L_pts,{padding:[40,40],maxZoom:16});L_init=true}
+  // painel ao lado
+  const tkm=km.reduce((a,b)=>a+b,0);
+  $('m_km').innerHTML=tkm.toFixed(1)+'<small> km</small>';
+  const gasto=kwh[1]+kwh[2]+kwh[3]+kwh[4]-kwh[0];
+  $('m_med').innerHTML=(tkm>0.3&&gasto>0.02)?(tkm/gasto).toFixed(1)+'<small> km/kWh</small>':'—';
+  $('m_cats').innerHTML=MC.map((m,i)=>{const pc=tkm>0?km[i]/tkm*100:0;const e=i===0?`+${kwh[i].toFixed(2)}`:kwh[i].toFixed(2);
+    return`<div class="cat${km[i]<0.05?' zero':''}"><i style="background:${m.c}"></i><b>${m.n}</b><span class="q">${km[i].toFixed(1)} km</span><span class="d">${m.d}</span><span class="q d">${e} kWh</span><div class="p"><span style="width:${pc.toFixed(1)}%;background:${m.c}"></span></div></div>`}).join('');
+  $('m_pico').innerHTML=pg>0?pg.toFixed(0)+' kW':'—';$('m_bgasto').disabled=!L_gLL;
+  $('m_preg').innerHTML=pr>0?'+'+pr.toFixed(0)+' kW':'—';$('m_breg').disabled=!L_rLL;
 }
 let gpsErro='';
 function gpsStart(){
