@@ -1,6 +1,6 @@
 // carro3d.js - o Kwid em 3D do painel: luzes, modo por dentro (bateria e energia) e rodas girando.
 // So desenha. Nao manda nada para o carro.
-import * as T from './three.min.js';
+import * as T from './three.min.js?v=954c1c22';
 T.ColorManagement.enabled = false;
 const LAMP = {  // lado esquerdo do carro (z negativo); o direito e o espelho. n = para onde a lampada aponta
   drl1: [[1.729, .792, -.452], [.735, .592, -.329]], drl2: [[1.663, .803, -.571], [.76, .528, -.38]],
@@ -19,7 +19,7 @@ export async function monta(el) {
   const r = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   r.outputColorSpace = T.LinearSRGBColorSpace;
   let pr = Math.min(devicePixelRatio || 1, 1.5); r.setPixelRatio(pr);
-  const buf = await (await fetch('./kwid3d.glb').then(x => { if (!x.ok) throw new Error('sem o arquivo do carro'); return x })).arrayBuffer();
+  const buf = await (await fetch('./kwid3d.glb?v=55eb62f8').then(x => { if (!x.ok) throw new Error('sem o arquivo do carro'); return x })).arrayBuffer();
   const dv = new DataView(buf), jl = dv.getUint32(12, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jl))), B0 = 28 + jl;
   const bv = i => { const v = J.bufferViews[i]; return new Uint8Array(buf, B0 + v.byteOffset, v.byteLength) };
   const arr = i => { const a = J.accessors[i]; return new ({ 5126: Float32Array, 5125: Uint32Array, 5123: Uint16Array })[a.componentType](buf, B0 + J.bufferViews[a.bufferView].byteOffset, a.count * ({ VEC3: 3, VEC2: 2, SCALAR: 1 })[a.type]) };
@@ -32,7 +32,7 @@ export async function monta(el) {
   // ---- lataria: a foto, com cada lampada acendendo pela sua mascara, e a transparencia do modo por dentro
   const U = { m: { value: tex[0] }, l: { value: tex[2] }, uF: { value: new T.Vector3() }, uT: { value: new T.Vector3() }, uS: { value: new T.Vector2() }, uX: { value: 0 }, uB: { value: 1 }, ad: { value: null } };
   // adesivo das portas da frente: retangulo medido na foto (metros, no carro). Le certo dos dois lados.
-  try { const t = await new T.TextureLoader().loadAsync('./adesivo.png'); t.colorSpace = T.NoColorSpace; t.anisotropy = 8; U.ad.value = t } catch (e) { const t = new T.DataTexture(new Uint8Array(4), 1, 1); t.needsUpdate = true; U.ad.value = t }
+  try { const t = await new T.TextureLoader().loadAsync('./adesivo.png?v=cd59a466'); t.colorSpace = T.NoColorSpace; t.anisotropy = 8; U.ad.value = t } catch (e) { const t = new T.DataTexture(new Uint8Array(4), 1, 1); t.needsUpdate = true; U.ad.value = t }
   const lata = new T.ShaderMaterial({ uniforms: U,
     vertexShader: 'varying vec2 u;varying vec3 p,n,v;void main(){u=uv;p=position;n=normalMatrix*normal;vec4 q=modelViewMatrix*vec4(position,1.);v=-q.xyz;gl_Position=projectionMatrix*q;}',
     fragmentShader: `uniform sampler2D m,l,ad;uniform vec3 uF,uT;uniform vec2 uS;uniform float uX,uB;varying vec2 u;varying vec3 p,n,v;
@@ -109,7 +109,7 @@ void main(){vec4 c=texture2D(m,u);if(c.a<.5)discard;
 
   // ---- textos por cima (carga na bateria, potencia no motor)
   const cv = r.domElement; el.prepend(cv);
-  let rua = null, via = { estado: 'gps', rua: '', prox: null }; try { const M = await import('./rua.js'); rua = M.criaRua(cena, v => { via = v }) } catch (e) { via.estado = 'fora'; console.warn('ruas fora:', e) }
+  let rua = null, via = { estado: 'gps', rua: '', prox: null }; try { const M = await import('./rua.js?v=e1e259c5'); rua = M.criaRua(cena, v => { via = v }) } catch (e) { via.estado = 'fora'; console.warn('ruas fora:', e) }
   const rot = c => { const d = document.createElement('div'); d.className = 'c3r ' + c; d.hidden = true; el.append(d); return d }, rBat = rot('bat3'), rMot = rot('mot3'), rEsq = rot('via3'), rDir = rot('via3');
 
   // ---- estado

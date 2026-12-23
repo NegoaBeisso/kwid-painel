@@ -1,6 +1,6 @@
 // rua.js - as ruas de verdade em volta do carro (OpenStreetMap, pelo OpenFreeMap, gratis e sem cadastro).
 // Baixa cada pedaco do mapa (uns 2 km) uma vez e guarda no tablet. O carro fica no centro e a cidade gira em volta.
-import * as T from './three.min.js';
+import * as T from './three.min.js?v=954c1c22';
 const K = .5, RAIO = 170, Z = 14, N2 = 2 ** Z, VOLTA = 40075016.686;      // K: unidades por metro; RAIO em unidades (340 m)
 const LARG = [6.6, 6, 5.4, 4.7, 2.7], PI = Math.PI, norm = a => { a = (a + PI) % (2 * PI); return (a < 0 ? a + 2 * PI : a) - PI };
 const CLASSE = { motorway: 0, trunk: 0, primary: 1, secondary: 1, tertiary: 2, minor: 3, service: 4 };
