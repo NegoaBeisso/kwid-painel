@@ -42,7 +42,8 @@ header{display:flex;align-items:center;gap:10px;padding:12px 22px 6px}
 header button{padding:8px 14px;font-size:15px;color:var(--sub);border-radius:999px;background:var(--vidro);border:1px solid var(--borda);white-space:nowrap}
 #obd.ligado{background:var(--real)!important;color:#04110d!important;border-color:transparent!important;font-weight:600}
 #alerta{display:none;margin:2px 22px 8px;padding:14px 18px;border-radius:18px;background:#b4232a;color:#fff;font-size:20px;font-weight:600}
-main{min-height:0;overflow-y:auto;padding:6px 22px 10px;transition:opacity .4s}
+header{grid-row:1}#alerta{grid-row:2}nav{grid-row:4}
+main{grid-row:3;min-height:0;overflow-y:auto;padding:6px 22px 10px;transition:opacity .4s}
 main.velho{opacity:.5}
 .tela{display:none;min-height:100%}
 h2{font-size:16px;font-weight:400;color:var(--sub)}
