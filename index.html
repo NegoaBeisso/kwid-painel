@@ -8,43 +8,64 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Kwid no tablet</title>
 <style>
-/* Letra DIN, a das placas de estrada (Bahnschrift no Windows, condensada do sistema no Android) */
-:root{--asfalto:#22364a;--faixa:#ffcf33;
-  --bg:#0f1f30;--sup:#182c41;--linha:#2a4259;--txt:#f4f7f9;--sub:#a9bccd;
-  --real:#ffcf33;--uso:#ff9257;--regen:#5cc8ff;--ok:#6fdc9f;--warn:#ffcf33;--bad:#ff8585;--aba:#f4f7f9;--abatxt:#0f1f30}
-[data-tema=dia]{--bg:#dfe7ed;--sup:#ffffff;--linha:#cbd7e0;--txt:#0d1d2b;--sub:#475b6c;
-  --real:#9a6a00;--uso:#c2410c;--regen:#0369a1;--ok:#13713f;--warn:#8a5a00;--bad:#b91c1c;--aba:#0d1d2b;--abatxt:#ffffff}
+/* Multimidia de carro eletrico: trilho de icones a esquerda, barra de status em cima, paineis escuros.
+   Letra DIN do sistema (Bahnschrift no Windows, condensada no Android): nada baixado da internet. */
+:root{--bg:#06090d;--sup:#0e151c;--sup2:#141e28;--linha:#21303d;--txt:#eef4f8;--sub:#8a9bab;
+  --real:#3fe0bd;--uso:#ff8a4c;--regen:#3fb4ff;--ok:#5fdc94;--warn:#ffc53d;--bad:#ff6b6b;--brilho:rgba(63,224,189,.16)}
+[data-tema=dia]{--bg:#e4e9ee;--sup:#ffffff;--sup2:#f2f5f8;--linha:#d2dae1;--txt:#0b1620;--sub:#4b5b69;
+  --real:#08856f;--uso:#c2410c;--regen:#0369a1;--ok:#13713f;--warn:#8a5a00;--bad:#b91c1c;--brilho:rgba(8,133,111,.12)}
 *{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
 html,body{height:100%;background:var(--bg);color:var(--txt)}
 body{font-family:Bahnschrift,"DIN Alternate","Roboto Condensed",sans-serif-condensed,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;
-  display:flex;flex-direction:column;-webkit-user-select:none;user-select:none;
+  display:grid;grid-template-columns:104px minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);height:100%;
+  -webkit-user-select:none;user-select:none;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
-button:focus-visible{outline:3px solid var(--regen);outline-offset:2px}
-header{display:flex;align-items:center;gap:8px;padding:12px 24px 8px}
+button:focus-visible{outline:3px solid var(--real);outline-offset:2px}
+
+/* trilho de icones */
+nav{grid-row:1/-1;display:flex;flex-direction:column;gap:6px;padding:16px 10px;background:var(--sup);border-right:1px solid var(--linha)}
+nav button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px 10px;border-radius:18px;font-size:15px;color:var(--sub);position:relative}
+nav button svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button[aria-selected=true]{color:var(--real);background:var(--brilho);font-weight:600}
+nav button[aria-selected=true]:before{content:'';position:absolute;left:-10px;top:18px;bottom:18px;width:4px;border-radius:0 4px 4px 0;background:var(--real)}
+nav .marca{margin:auto 0 4px;text-align:center;font-size:13px;color:var(--sub);letter-spacing:.04em}
+
+/* barra de status */
+header{display:flex;align-items:center;gap:10px;padding:12px 22px 8px}
 .pill{display:inline-flex;align-items:center;gap:9px;font-size:17px;color:var(--sub)}
 .dot{width:11px;height:11px;border-radius:50%;background:var(--sub)}
-.ok .dot{background:var(--ok)}.warn .dot{background:var(--warn)}.bad .dot{background:var(--bad)}
-.esp{flex:1}#hora{font-size:22px;font-weight:600;margin-right:10px}
-header button{padding:9px 14px;font-size:16px;color:var(--sub);border-radius:8px;background:var(--sup)}
-#alerta{display:none;margin:4px 24px 8px;padding:14px 18px;border-radius:8px;background:#a81e1e;color:#fff;font-size:20px;font-weight:600}
-main{flex:1;min-height:0;overflow-y:auto;padding:4px 24px 18px;transition:opacity .4s}
+.ok .dot{background:var(--ok);box-shadow:0 0 10px var(--ok)}.warn .dot{background:var(--warn)}.bad .dot{background:var(--bad)}
+.esp{flex:1}
+#hora{font-size:26px;font-weight:600;letter-spacing:.02em;margin-left:14px}
+header button,.bat{white-space:nowrap}
+.bat{display:inline-flex;align-items:center;gap:8px;font-size:19px;font-weight:600;padding:7px 14px;border-radius:999px;background:var(--sup);border:1px solid var(--linha)}
+.bat svg{width:30px;height:16px}.bat small{font-weight:400;color:var(--sub);font-size:16px}
+header button{padding:9px 14px;font-size:16px;color:var(--sub);border-radius:999px;background:var(--sup);border:1px solid var(--linha)}
+#alerta{display:none;margin:2px 22px 8px;padding:14px 18px;border-radius:14px;background:#a81e1e;color:#fff;font-size:20px;font-weight:600}
+header{grid-column:2;grid-row:1}#alerta{grid-column:2;grid-row:2}main{grid-column:2;grid-row:3;
+min-height:0;overflow-y:auto;padding:4px 22px 20px;transition:opacity .4s}
 main.velho{opacity:.45}
 .tela{display:none;min-height:100%}
-h2{font-size:18px;font-weight:400;color:var(--sub)}
+h2{font-size:17px;font-weight:400;color:var(--sub)}
 .v{font-size:38px;font-weight:600;line-height:1.1}
 .v small,.un{font-size:.5em;color:var(--sub);font-weight:400;margin-left:5px}
 .exp{font-size:17px;color:var(--sub);line-height:1.35}
+.painel,.bloco{background:var(--sup);border:1px solid var(--linha);border-radius:22px;min-width:0}
 
 /* Dirigir */
-#t-dirigir.on{display:flex;flex-direction:column;justify-content:space-between;gap:16px}
-.topo{display:flex;justify-content:space-between;align-items:flex-end;gap:24px}
-.num{font-size:clamp(110px,min(21vw,36vh),250px);font-weight:600;line-height:.84;letter-spacing:-.03em;margin:10px 0 12px -4px;color:var(--real)}
+#t-dirigir.on{height:100%;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:14px}
+.heroi{padding:22px 26px 14px;display:flex;flex-direction:column;
+  background:radial-gradient(120% 90% at 0% 0%,var(--brilho),transparent 60%),var(--sup)}
+.num{font-size:clamp(96px,min(15vw,30vh),210px);font-weight:600;line-height:.86;letter-spacing:-.03em;margin:8px 0 10px -4px;color:var(--real)}
 .num small{font-size:.22em;font-weight:400;color:var(--sub);letter-spacing:0;margin-left:10px}
-#realexp{font-size:21px}
-.lado{display:grid;gap:18px;text-align:right}
-.lado .v{font-size:clamp(38px,5.4vw,58px)}
-.lado h2 i{display:inline-block;margin-right:8px}
+#realexp{font-size:20px}
+.chip{display:none;align-self:flex-start;margin-top:12px;padding:7px 14px;border-radius:999px;font-size:17px;background:var(--sup2);border:1px solid var(--linha)}
+.chip b{color:var(--real)}
+.comp2{display:flex;gap:34px;margin-top:auto;padding-top:14px}
+.comp2 .v{font-size:clamp(28px,3.6vw,42px)}
+.comp2 h2 i{display:inline-block;margin-right:8px}
 .i-agora{width:0;height:0;border:7px solid transparent;border-top:12px solid var(--uso);border-bottom:0}
 .i-carro{width:4px;height:16px;background:var(--txt);vertical-align:-2px}
 .medidor{position:relative;padding:30px 2px 30px}
@@ -55,30 +76,27 @@ h2{font-size:18px;font-weight:400;color:var(--sub)}
 #magora{top:-6px}
 #km{position:absolute;left:0;right:0;bottom:0;height:18px;font-size:15px;color:var(--sub)}
 #km span{white-space:nowrap;position:absolute;transform:translateX(-50%)}#km span:first-child{transform:none}#km span:last-child{transform:translateX(-100%)}
-.tira{display:grid;grid-template-columns:1.1fr 1.1fr 1fr 1fr;border-top:2px solid var(--linha)}
-.tira>div{padding:14px 18px 0}.tira>div+div{border-left:2px solid var(--linha)}.tira>div:first-child{padding-left:0}
-.tira .v{font-size:clamp(38px,5.2vw,58px)}
-.heroi{min-width:0}
-.comp2{display:flex;gap:30px;margin-top:14px}
-.comp2 .v{font-size:clamp(28px,4vw,42px)}
-.veloc{display:flex;gap:12px;flex:none;align-self:center}
-.rel{position:relative;width:min(21vw,215px)}
+.veloc{display:grid;grid-template-columns:1fr 1fr;align-items:center;justify-items:center;padding:14px 10px}
+.rel{position:relative;width:min(100%,230px)}
 .rel svg{width:100%;display:block;overflow:visible}
 .rotg{text-align:center;font-size:16px;color:var(--sub);margin-top:-8px}
 .vcentro{position:absolute;left:0;right:0;top:60%;transform:translateY(-50%);text-align:center;pointer-events:none}
-.vcentro #kw,.vcentro #vel{font-size:clamp(30px,4.3vw,50px);font-weight:600;line-height:1}
+.vcentro #kw,.vcentro #vel{font-size:clamp(30px,4vw,50px);font-weight:600;line-height:1}
 .vcentro #pdir{font-size:16px;color:var(--sub);margin-top:2px}
 .vcentro #vel small{font-size:.42em;color:var(--sub);margin-left:4px}
+.tira{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.tira>div{background:var(--sup);border:1px solid var(--linha);border-radius:22px;padding:14px 20px}
+.tira .v{font-size:clamp(34px,4.4vw,52px)}
 
 /* Blocos das outras telas */
-.duas.on{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-content:start}
-.bloco{background:var(--sup);border-radius:10px;padding:18px 22px;min-width:0}
+.duas.on{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-content:start}
+.bloco{padding:18px 22px}
 .bloco>h3{font-size:22px;font-weight:600;margin-bottom:8px}
 .fx{display:grid;grid-template-columns:minmax(120px,170px) 1fr auto;gap:6px 14px;align-items:center;margin:6px 0 4px}
 .fx .nm{font-size:18px;color:var(--sub)}
 .fx .bar{height:16px;border-radius:8px;background:var(--linha);overflow:hidden}
 .fx .bar i{display:block;height:100%;border-radius:8px}
-.fx .q{font-size:19px;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.fx .q{font-size:19px;text-align:right;white-space:nowrap}
 .fx .q small{color:var(--sub);font-size:15px;margin-left:6px}
 .conc{font-size:18px;line-height:1.45;margin-top:10px}
 .largo{grid-column:1/-1}
@@ -94,38 +112,53 @@ th{text-align:left;font-size:16px;color:var(--sub);font-weight:400;padding:0 14p
 td{padding:9px 14px 9px 0;border-top:1px solid var(--linha)}td small{color:var(--sub);margin-left:8px}
 .f-ok{color:var(--ok)}.f-av{color:var(--sub)}.f-fa{color:var(--bad);font-weight:600}
 
-nav{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:8px 24px 14px}
-#t-mapa.on{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;height:100%}
-#mapa{min-height:320px;height:100%;border-radius:16px;overflow:hidden;background:var(--sup)}
+/* Previsao e dias */
+.prev{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:end}
+.prev .grande{font-size:clamp(64px,9vw,120px);font-weight:600;line-height:.9;color:var(--real);letter-spacing:-.02em}
+.prev .grande small{font-size:.26em;color:var(--sub);font-weight:400;margin-left:8px;letter-spacing:0}
+.prev .fim{font-size:clamp(44px,5.6vw,72px);font-weight:600;line-height:1}
+.prev .fim small{font-size:.4em;color:var(--sub);font-weight:400;margin-left:6px}
+.aprende{height:10px;border-radius:5px;background:var(--linha);overflow:hidden;margin-top:12px}.aprende i{display:block;height:100%;background:var(--real)}
+#g3{height:220px}
+
+/* Mapa */
+#t-mapa.on{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:14px;height:100%}
+#mapa{min-height:320px;height:100%;border-radius:22px;overflow:hidden;background:var(--sup);border:1px solid var(--linha)}
 .leaflet-container{background:var(--sup);font-family:inherit}
 .leaflet-control-attribution{font-size:10px;background:transparent!important;color:var(--sub)}
 .leaflet-control-attribution a{color:var(--sub)}
-.mside{background:var(--sup);border-radius:16px;padding:18px 18px 14px;display:flex;flex-direction:column;gap:14px;overflow:auto}
+.mside{background:var(--sup);border:1px solid var(--linha);border-radius:22px;padding:16px 18px 14px;display:flex;flex-direction:column;gap:14px;overflow:auto}
+.seg{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:999px;background:var(--sup2);border:1px solid var(--linha)}
+.seg button{padding:10px 6px;border-radius:999px;font-size:17px;color:var(--sub)}
+.seg button[aria-pressed=true]{background:var(--real);color:#04110d;font-weight:600}
 .mtop{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .mtop h2{font-size:15px}.mtop .v{font-size:34px;line-height:1.05}
 .cats{display:flex;flex-direction:column;gap:10px}
 .cat{display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:4px 12px;align-items:center}
 .cat>i{grid-row:span 2;align-self:stretch;border-radius:4px}
 .cat b{font-size:18px;font-weight:600}
-.cat .q{font-size:18px;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.cat .q{font-size:18px;text-align:right;white-space:nowrap}
 .cat .d{font-size:14px;color:var(--sub)}
 .cat .p{grid-column:2/4;height:6px;border-radius:3px;background:var(--linha);overflow:hidden}
 .cat .p span{display:block;height:100%;border-radius:3px}
 .cat.zero{opacity:.45}
 .dest{display:flex;flex-direction:column;gap:8px}
-.dest button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:48px;padding:10px 14px;border-radius:12px;border:1px solid var(--linha);background:transparent;color:var(--txt);font:inherit;font-size:17px;cursor:pointer;text-align:left}
-.dest button strong{font-size:20px;font-variant-numeric:tabular-nums}
+.dest h2{font-size:15px;margin-top:4px}
+.dest button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:48px;padding:10px 14px;border-radius:14px;border:1px solid var(--linha);background:var(--sup2);color:var(--txt);font-size:17px;text-align:left}
+.dest button i{flex:none;width:10px;height:10px;border-radius:50%}
+.dest button span{flex:1}
+.dest button strong{font-size:19px}
 .dest button:disabled{opacity:.45;cursor:default}
 .maph{font-size:15px;color:var(--sub);line-height:1.4}
 .pin{display:inline-block;width:max-content;padding:5px 10px;border-radius:20px;font-weight:700;font-size:14px;color:#fff;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.35);border:2px solid #fff;transform:translate(-50%,-130%)}
 .pin:after{content:'';position:absolute;left:50%;bottom:-7px;margin-left:-6px;border:6px solid transparent;border-top-color:#fff;border-bottom:0}
 .voce{width:20px;height:20px;border-radius:50%;background:var(--real);border:3px solid #fff;box-shadow:0 0 0 6px color-mix(in srgb,var(--real) 30%,transparent);transform:translate(-50%,-50%)}
-@media(max-width:900px){#t-mapa.on{grid-template-columns:minmax(0,1fr);height:auto}#mapa{height:55vh}}
-nav button{padding:15px 6px;border-radius:8px;font-size:22px;color:var(--sub);background:var(--sup)}
-nav button[aria-selected=true]{background:var(--aba);color:var(--abatxt);font-weight:600}
-@media (max-width:760px){header,nav,main{padding-left:14px;padding-right:14px}.topo{flex-direction:column;align-items:stretch}
-  .lado,.comp2{grid-template-columns:1fr 1fr}.rel{width:min(43vw,220px)}.tira{grid-template-columns:1fr 1fr;row-gap:6px}.tira>div:nth-child(3){border-left:0;padding-left:0}
-  .duas.on{grid-template-columns:minmax(0,1fr)}nav button{font-size:18px}#fs{display:none}}
+
+@media(max-width:1000px){#t-dirigir.on{grid-template-columns:minmax(0,1fr)}.tira{grid-template-columns:1fr 1fr}#t-mapa.on{grid-template-columns:minmax(0,1fr);height:auto}#mapa{height:55vh}}
+@media (max-width:760px){body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto}header,#alerta,main{grid-column:1}nav{grid-column:1;grid-row:4}
+  nav{grid-row:auto;order:9;flex-direction:row;overflow-x:auto;border-right:0;border-top:1px solid var(--linha);padding:6px}
+  nav button{flex:1;min-width:64px;font-size:13px}nav button:before{display:none}nav .marca{display:none}
+  header,main{padding-left:14px;padding-right:14px}#hora{position:static;transform:none}.duas.on,.prev{grid-template-columns:minmax(0,1fr)}#fs{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 #obd.ligado{background:var(--ok);color:#fff;border-color:transparent}
 </style>
@@ -234,14 +267,22 @@ const E = { port: null, salva: null, reader: null, writer: null, buf: '', adapta
 DIDS.forEach(d => { E.v[d[1]] = null }); E.v.kw = null;
 
 // ------------------------------------------------------------ guardar no tablet (IndexedDB)
+// linhas/gps: tudo o que foi lido, por dia (nunca apaga). dias: resumo de cada dia fechado.
+// celulas: o mapa de todos os dias, em quadradinhos de ~45 m por sentido, com km e kWh somados.
 let dbP = null;
 function db() {
   if (!dbP) dbP = new Promise((ok, falha) => {
-    let q; try { q = indexedDB.open('kwid', 1) } catch (e) { falha(e); return }
-    q.onupgradeneeded = () => {
+    let q; try { q = indexedDB.open('kwid', 2) } catch (e) { falha(e); return }
+    q.onupgradeneeded = ev => {
       const b = q.result;
-      b.createObjectStore('linhas', { autoIncrement: true }).createIndex('dia', 'dia');
-      b.createObjectStore('gps', { autoIncrement: true }).createIndex('dia', 'dia');
+      if (ev.oldVersion < 1) {
+        b.createObjectStore('linhas', { autoIncrement: true }).createIndex('dia', 'dia');
+        b.createObjectStore('gps', { autoIncrement: true }).createIndex('dia', 'dia');
+      }
+      if (ev.oldVersion < 2) {
+        b.createObjectStore('dias', { keyPath: 'dia' });
+        b.createObjectStore('celulas', { keyPath: 'k' });
+      }
     };
     q.onsuccess = () => ok(q.result); q.onerror = () => falha(q.error);
   });
@@ -254,11 +295,158 @@ async function doDia(loja, dia) {
     return await new Promise(ok => { const q = b.transaction(loja).objectStore(loja).index('dia').getAll(dia); q.onsuccess = () => ok(q.result || []); q.onerror = () => ok([]) });
   } catch (e) { return [] }
 }
-// Refaz as contas do dia quando o painel e reaberto (igual ao Import-Dia do notebook)
+async function todos(loja) {
+  try { const b = await db(); return await new Promise(ok => { const q = b.transaction(loja).objectStore(loja).getAll(); q.onsuccess = () => ok(q.result || []); q.onerror = () => ok([]) }) }
+  catch (e) { return [] }
+}
+async function diasGuardados(loja) {
+  try {
+    const b = await db();
+    return await new Promise(ok => { const s = [], q = b.transaction(loja).objectStore(loja).index('dia').openKeyCursor(null, 'nextunique');
+      q.onsuccess = () => { const c = q.result; if (c) { s.push(c.key); c.continue() } else ok(s) }; q.onerror = () => ok(s) });
+  } catch (e) { return [] }
+}
+async function poe(loja, lista) {
+  if (!lista.length) return;
+  try { const b = await db(); await new Promise(ok => { const tx = b.transaction(loja, 'readwrite'), st = tx.objectStore(loja); lista.forEach(x => st.put(x)); tx.oncomplete = ok; tx.onerror = ok; tx.onabort = ok }) } catch (e) {}
+}
+
+// ---- km do dia que nao zera: as contas do dia ficam salvas a cada 10 s e voltam quando o painel reabre
+function salvaCalc() {
+  try { const c = E.calc; localStorage.setItem('kwid_calc', JSON.stringify({ c, salvo: Date.now() / 1000 })) } catch (e) {}
+}
+function lembraOdo(odo) {
+  if (!(odo > 0)) return;
+  try {
+    const d = hoje(), o = JSON.parse(localStorage.getItem('kwid_odo') || 'null');
+    if (!o || o.dia !== d) localStorage.setItem('kwid_odo', JSON.stringify({ dia: d, ini: odo }));
+  } catch (e) {}
+}
+function odoIni() { try { const o = JSON.parse(localStorage.getItem('kwid_odo') || 'null'); return o && o.dia === hoje() ? o.ini : null } catch (e) { return null } }
+
+// ---- quadradinhos do mapa de todos os dias
+const PASSO = 0.0004;           // ~45 m
+function celulas(pts, dia, mapa = new Map()) {
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i], dt = b[0] - a[0], kw = b[4];
+    if (dt <= 0 || dt > 120 || kw == null || (b[5] && b[5] !== '0')) continue;
+    const dkm = hakm(a[1], a[2], b[1], b[2]);
+    if (dkm > 2 || dkm / dt * 3600 < 3) continue;          // parado: nao conta (o mapa e do gasto andando)
+    const la = (a[1] + b[1]) / 2, lo = (a[2] + b[2]) / 2;
+    const dy = (b[1] - a[1]) * 111.32, dx = (b[2] - a[2]) * 111.32 * Math.cos(la * Math.PI / 180);
+    const s = Math.round(((Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360) / 45) % 8;
+    const k = `${Math.floor(la / PASSO)}_${Math.floor(lo / PASSO)}_${s}`;
+    let c = mapa.get(k);
+    if (!c) { c = { k, la: 0, lo: 0, dx: 0, dy: 0, n: 0, km: 0, kwh: 0, dias: 0, ult: '' }; mapa.set(k, c) }
+    c.la += la; c.lo += lo; c.dx += dx / dkm; c.dy += dy / dkm; c.n++; c.km += dkm; c.kwh += -kw * dt / 3600;
+    if (c.ult !== dia) { c.dias++; c.ult = dia }
+  }
+  return mapa;
+}
+function hakm(a1, o1, a2, o2) {
+  const r = x => x * Math.PI / 180, h = Math.sin(r(a2 - a1) / 2) ** 2 + Math.cos(r(a1)) * Math.cos(r(a2)) * Math.sin(r(o2 - o1) / 2) ** 2;
+  return 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+// resumo de um dia a partir das leituras guardadas
+function resumoDia(dia, linhas) {
+  const c = novoCalc(); let o0 = null, o1 = null, s0 = null, s1 = null;
+  linhas.sort((a, b) => a.t - b.t);
+  for (const p of linhas) {
+    const v = p.v, kw = v.hv != null && v.corrente != null ? v.hv * v.corrente / 1000 : null;
+    amostra(c, p.t, dia, v.vel, kw, v.energia, v.autonomia, v.plugue, 45);
+    if (v.odometro > 0) { if (o0 == null) o0 = v.odometro; o1 = v.odometro }
+    if (v.soc != null) { if (s0 == null) s0 = v.soc; s1 = v.soc }
+  }
+  return diaDe(dia, c, o0, o1, s0, s1);
+}
+function diaDe(dia, c, o0, o1, s0, s1) {
+  const od = o0 != null && o1 != null && o1 - o0 < 1000 ? o1 - o0 : 0, km = Math.max(c.km, od);
+  const y = +dia.slice(0, 4), m = +dia.slice(4, 6) - 1, d = +dia.slice(6, 8);
+  return { dia, sem: new Date(y, m, d).getDay(), km: R(km, 1), kwh: R(c.kwhMov + c.kwhParado, 2), mov: R(c.kwhMov, 2),
+    parado: R(c.kwhParado, 2), regen: R(c.regen, 2), min: R(c.sMov / 60, 0), odo0: o0, odo1: o1, soc0: s0, soc1: s1 };
+}
+// Fecha os dias que ja passaram: guarda o resumo e soma o trajeto no mapa de todos os dias.
+// Cada dia e somado uma vez so (o resumo em "dias" marca que ja foi).
+let fechando = false;
+async function fechaDias() {
+  if (fechando || SIM) return; fechando = true;
+  try {
+    const feitos = new Set((await todos('dias')).map(d => d.dia)), h = hoje();
+    const ds = [...new Set([...(await diasGuardados('linhas')), ...(await diasGuardados('gps'))])].filter(d => d < h && !feitos.has(d)).sort();
+    for (const dia of ds) {
+      const res = resumoDia(dia, await doDia('linhas', dia));
+      const pts = (await doDia('gps', dia)).map(g => g.p).sort((a, b) => a[0] - b[0]);
+      const novas = celulas(pts, dia), velhas = new Map((await todos('celulas')).map(c => [c.k, c]));
+      const junta = [];
+      for (const [k, n] of novas) {
+        const v = velhas.get(k);
+        if (v) { for (const f of ['la', 'lo', 'dx', 'dy', 'n', 'km', 'kwh']) v[f] += n[f]; v.dias++; v.ult = dia; junta.push(v) } else junta.push(n);
+      }
+      await poe('celulas', junta);
+      await poe('dias', [res]);
+    }
+  } catch (e) {}
+  fechando = false;
+}
+// Previsao: quanto voce costuma gastar num dia como hoje (dia util ou fim de semana), tirado dos dias guardados
+function mediana(l) { if (!l.length) return null; const s = [...l].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2 }
+function previsao(dias, r, v) {
+  const fds = d => d === 0 || d === 6, hojeFds = fds(new Date().getDay());
+  const uteis = dias.filter(d => d.km >= 2 && d.kwh > 0.3);
+  const iguais = uteis.filter(d => fds(d.sem) === hojeFds);
+  const base = (iguais.length >= 3 ? iguais : uteis).slice(-10);
+  if (!base.length) return { n: 0, precisa: 5 };
+  const kwh = mediana(base.map(d => d.kwh)), km = mediana(base.map(d => d.km));
+  const usado = r.dia_kwh || 0, falta = Math.max(0, kwh - usado);
+  const out = { n: uteis.length, precisa: 5, base: base.length, igual: iguais.length >= 3, kwh: R(kwh, 1), km: R(km, 0),
+    usado: R(usado, 1), falta: R(falta, 1), kmkwh: kwh > 0 ? R(km / kwh, 1) : null };
+  if (v.energia > 0 && v.soc > 0) {
+    const sobra = v.energia - falta;
+    out.soc_fim = R(Math.max(0, v.soc * sobra / v.energia), 0);
+    out.dias_carga = R(v.energia / kwh, 1);
+    out.aguenta = sobra > v.energia * 10 / v.soc;            // sobra mais que 10% no fim do dia
+  }
+  return out;
+}
+let histCache = { t: 0, cel: null, dias: null };
+async function historicoGeral() {
+  if (Date.now() - histCache.t > 60000 || !histCache.cel) {
+    histCache = { t: Date.now(), cel: await todos('celulas'), dias: (await todos('dias')).sort((a, b) => a.dia < b.dia ? -1 : 1) };
+  }
+  const h = hoje(), mapa = new Map();
+  for (const c of histCache.cel) mapa.set(c.k, { ...c });
+  // hoje entra ao vivo (sem gravar: so vai para o banco quando o dia fechar)
+  for (const [k, n] of celulas(E.traj, h)) {
+    const v = mapa.get(k);
+    if (v) { for (const f of ['la', 'lo', 'dx', 'dy', 'n', 'km', 'kwh']) v[f] += n[f]; v.dias++ } else mapa.set(k, n);
+  }
+  const cel = [];
+  for (const c of mapa.values()) {
+    const m = Math.hypot(c.dx, c.dy) || 1;
+    cel.push([R(c.la / c.n, 6), R(c.lo / c.n, 6), R(c.dx / m, 3), R(c.dy / m, 3), R(c.km, 3), R(c.kwh, 3), c.dias]);
+  }
+  const r = resumo(E.calc, E.v.energia, E.v.soc);
+  const hj = diaDe(h, E.calc, SIM ? null : odoIni(), E.v.odometro, null, E.v.soc);
+  return { cel, dias: [...histCache.dias.slice(-60), hj], prev: previsao(histCache.dias, r, E.v), passo: PASSO };
+}
+
+// Refaz as contas do dia quando o painel e reaberto (igual ao Import-Dia do notebook).
+// Se as contas salvas sao de hoje, comeca delas e so refaz o que veio depois (assim o km nunca zera).
 async function importaDia() {
   const dia = hoje(), corte = Date.now() / 1000 - 3600;
+  let desde = 0;
+  try {
+    const s = JSON.parse(localStorage.getItem('kwid_calc') || 'null');
+    if (s && s.c && s.c.dia === dia) { Object.assign(E.calc, s.c); desde = s.c.t || 0 }
+  } catch (e) {}
   const linhas = (await doDia('linhas', dia)).sort((a, b) => a.t - b.t);
+  const pri = linhas.find(p => p.v.odometro > 0);
+  if (pri) { const o = odoIni(); if (o == null || pri.v.odometro < o) try { localStorage.setItem('kwid_odo', JSON.stringify({ dia, ini: pri.v.odometro })) } catch (e) {} }
   for (const p of linhas) {
+    if (p.t <= desde) {
+      if (p.t >= corte && p.v.soc != null) { const v = p.v, kw = v.hv != null && v.corrente != null ? v.hv * v.corrente / 1000 : null; E.hist.push([Math.round(p.t), v.soc, R(kw, 2), v.temp, v.vel, null, v.autonomia]) }
+      continue;
+    }
     const v = p.v, kw = v.hv != null && v.corrente != null ? v.hv * v.corrente / 1000 : null;
     amostra(E.calc, p.t, dia, v.vel, kw, v.energia, v.autonomia, v.plugue, 45);
     if (p.t >= corte && v.soc != null) E.hist.push([Math.round(p.t), v.soc, R(kw, 2), v.temp, v.vel, R(E.calc.real, 0), v.autonomia]);
@@ -394,7 +582,7 @@ function completar() {
   if (!SIM && v.soc != null && Date.now() - E.ultimoLog >= 10000) {
     E.ultimoLog = Date.now();
     const s = {}; DIDS.forEach(d => { s[d[1]] = v[d[1]] });
-    grava('linhas', { dia: hoje(), t, v: s });
+    grava('linhas', { dia: hoje(), t, v: s }); salvaCalc(); lembraOdo(v.odometro);
   }
 }
 async function passo() {
@@ -446,8 +634,11 @@ async function lacoSim() {
 // ------------------------------------------------------------ respostas no lugar do servidor
 function dados(url) {
   const m = /desde=(\d+)/.exec(url), desde = m ? +m[1] : 0;
+  const r = resumo(E.calc, E.v.energia, E.v.soc), o0 = odoIni();
+  // o odometro do carro e a garantia: se a conta pela velocidade ficou para tras, vale o que o carro rodou
+  if (!SIM && o0 != null && E.v.odometro > 0 && E.v.odometro - o0 > (r.dia_km || 0) && E.v.odometro - o0 < 1000) r.dia_km = E.v.odometro - o0;
   return { adaptador: E.adaptador, carro: Date.now() - E.ultimaResp < 15000, erro: E.erro, simulado: SIM, porta: 'Bluetooth',
-    v: E.v, r: resumo(E.calc, E.v.energia, E.v.soc), cargas: E.cargas, hist: E.hist.filter(p => p[0] > desde) };
+    v: E.v, r, cargas: E.cargas, hist: E.hist.filter(p => p[0] > desde) };
 }
 const fetchOriginal = window.fetch.bind(window);
 const json = o => new Response(JSON.stringify(o), { headers: { 'Content-Type': 'application/json' } });
@@ -455,6 +646,7 @@ window.fetch = async (u, op) => {
   const s = typeof u === 'string' ? u : u.url;
   if (s.startsWith('/dados')) return json(dados(s));
   if (s.startsWith('/trajeto')) return json({ pts: E.traj });
+  if (s.startsWith('/historico')) return json(await historicoGeral());
   if (s.startsWith('/gps')) {
     try {
       const g = JSON.parse(op.body), v = E.v;
@@ -512,7 +704,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
 // ------------------------------------------------------------ partida
 (async () => {
-  if (!SIM) await importaDia();
+  if (!SIM) { try { navigator.storage && navigator.storage.persist && navigator.storage.persist() } catch (e) {} await importaDia(); fechaDias(); setInterval(fechaDias, 10 * 60000) }
   if (SIM) { lacoSim(); return }
   laco();
   // Se o tablet ja deu permissao antes, reconecta sozinho, sem precisar tocar no botao
@@ -527,45 +719,56 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 </head>
 <body>
+<nav role="tablist" aria-label="Telas">
+  <button role="tab" data-t="dirigir"><svg viewBox="0 0 24 24"><path d="M4.5 17a8.5 8.5 0 1 1 15 0"/><path d="M12 13l4-4"/><circle cx="12" cy="13" r="1.3"/></svg>Dirigir</button>
+  <button role="tab" data-t="consumo"><svg viewBox="0 0 24 24"><path d="M13 2 5 13h6l-1 9 8-11h-6z"/></svg>Consumo</button>
+  <button role="tab" data-t="bateria"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 10.5v3"/><path d="M6.5 10v4M9.5 10v4M12.5 10v4"/></svg>Bateria</button>
+  <button role="tab" data-t="cargas"><svg viewBox="0 0 24 24"><path d="M9 3v5M15 3v5"/><path d="M6 8h12v3a6 6 0 0 1-12 0z"/><path d="M12 17v4"/></svg>Cargas</button>
+  <button role="tab" data-t="mapa"><svg viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>Mapa</button>
+  <button role="tab" data-t="dias"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 15h3"/></svg>Dias</button>
+  <div class="marca">KWID E-TECH</div>
+</nav>
 <header>
   <div class="pill" id="st"><span class="dot"></span><span id="sttxt">conectando</span></div>
-  <div class="esp"></div><span id="hora"></span><button id="obd">Conectar ao carro</button><button id="exp">Baixar dados</button><button id="tema">Modo dia</button><button id="fs">Tela cheia</button>
+  <div class="esp"></div><span id="hora"></span>
+  <span class="bat" id="tb"><svg viewBox="0 0 30 16" aria-hidden="true"><rect x="1" y="1" width="25" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="27" y="5" width="2.4" height="6" rx="1" fill="currentColor"/><rect id="tb_nivel" x="3" y="3" width="0" height="10" rx="1.6" fill="var(--real)"/></svg><span id="tb_soc">—</span><small id="tb_km"></small></span>
+  <button id="obd">Conectar ao carro</button><button id="exp">Baixar dados</button><button id="tema">Modo dia</button><button id="fs">Tela cheia</button>
 </header>
 <div id="alerta" role="alert"></div>
 
 <main id="main" class="velho">
   <section class="tela" id="t-dirigir">
-    <div class="topo">
-      <div class="heroi"><h2>Você ainda consegue rodar</h2><div class="num" id="real">—</div><div class="exp" id="realexp">calculando pelo seu jeito de dirigir</div>
-        <div class="comp2">
-          <div><h2><i class="i-agora"></i>No ritmo de agora</h2><div class="v" id="agora">—</div></div>
-          <div><h2><i class="i-carro"></i>O carro mostra</h2><div class="v" id="aut">—</div></div>
-        </div>
-      </div>
-      <div class="veloc">
-        <div class="rel">
-          <svg viewBox="0 0 200 180" aria-hidden="true">
-            <path id="gtrack" fill="none" stroke="var(--linha)" stroke-width="15" stroke-linecap="round"/>
-            <path id="garco" fill="none" stroke="var(--uso)" stroke-width="15" stroke-linecap="round"/>
-            <line id="gzero" stroke="var(--sub)" stroke-width="3"/>
-            <line id="gpont" stroke="var(--txt)" stroke-width="5" stroke-linecap="round"/>
-          </svg>
-          <div class="vcentro"><div id="kw">—</div><div id="pdir">Potência</div></div>
-          <div class="rotg">Consumo</div>
-        </div>
-        <div class="rel">
-          <svg viewBox="0 0 200 180" aria-hidden="true">
-            <path id="gtrack2" fill="none" stroke="var(--linha)" stroke-width="15" stroke-linecap="round"/>
-            <path id="garco2" fill="none" stroke="var(--ok)" stroke-width="15" stroke-linecap="round"/>
-            <line id="gpont2" stroke="var(--txt)" stroke-width="5" stroke-linecap="round"/>
-          </svg>
-          <div class="vcentro"><div id="vel">—</div></div>
-          <div class="rotg">Velocidade</div>
-        </div>
+    <div class="painel heroi">
+      <h2>Você ainda consegue rodar</h2><div class="num" id="real">—</div><div class="exp" id="realexp">calculando pelo seu jeito de dirigir</div>
+      <div class="chip" id="p_chip"></div>
+      <div class="medidor" aria-hidden="true"><div class="trilho2"><b id="barra"></b></div>
+        <div class="mk" id="mcarro"></div><div class="mk" id="magora"><div class="i-agora"></div></div><div id="km"></div></div>
+      <div class="comp2">
+        <div><h2><i class="i-agora"></i>No ritmo de agora</h2><div class="v" id="agora">—</div></div>
+        <div><h2><i class="i-carro"></i>O carro mostra</h2><div class="v" id="aut">—</div></div>
       </div>
     </div>
-    <div class="medidor" aria-hidden="true"><div class="trilho2"><b id="barra"></b></div>
-      <div class="mk" id="mcarro"></div><div class="mk" id="magora"><div class="i-agora"></div></div><div id="km"></div></div>
+    <div class="painel veloc">
+      <div class="rel">
+        <svg viewBox="0 0 200 180" aria-hidden="true">
+          <path id="gtrack" fill="none" stroke="var(--linha)" stroke-width="15" stroke-linecap="round"/>
+          <path id="garco" fill="none" stroke="var(--uso)" stroke-width="15" stroke-linecap="round"/>
+          <line id="gzero" stroke="var(--sub)" stroke-width="3"/>
+          <line id="gpont" stroke="var(--txt)" stroke-width="5" stroke-linecap="round"/>
+        </svg>
+        <div class="vcentro"><div id="kw">—</div><div id="pdir">Potência</div></div>
+        <div class="rotg">Consumo</div>
+      </div>
+      <div class="rel">
+        <svg viewBox="0 0 200 180" aria-hidden="true">
+          <path id="gtrack2" fill="none" stroke="var(--linha)" stroke-width="15" stroke-linecap="round"/>
+          <path id="garco2" fill="none" stroke="var(--ok)" stroke-width="15" stroke-linecap="round"/>
+          <line id="gpont2" stroke="var(--txt)" stroke-width="5" stroke-linecap="round"/>
+        </svg>
+        <div class="vcentro"><div id="vel">—</div></div>
+        <div class="rotg">Velocidade</div>
+      </div>
+    </div>
     <div class="tira">
       <div><h2>Carga</h2><div class="v" id="soc">—</div><div class="exp" id="ate10"></div></div>
       <div><h2>Consumo recente</h2><div class="v" id="kmkwh">—</div><div class="exp">km por kWh</div></div>
@@ -584,7 +787,6 @@ window.addEventListener('DOMContentLoaded', () => {
       <div class="ln"><h2>Recuperou nas freadas</h2><div class="v" id="dreg">—</div><div class="exp" id="dregkm"></div></div>
       <div class="ln"><h2>Velocidade máxima</h2><div class="v" id="vmax">—</div><div class="exp" id="vmed"></div></div>
     </div>
-    
     <div class="bloco largo"><h3>Para onde foi a energia hoje</h3>
       <div class="exp">quanto cada tipo de trecho gastou, e quantos km cada kWh rendeu nele</div>
       <div class="fx" id="fx"></div>
@@ -617,28 +819,39 @@ window.addEventListener('DOMContentLoaded', () => {
     <div class="bloco"><h3>Odômetro</h3><div class="v" id="odo">—</div></div>
     <div class="bloco largo"><h3>Últimas 10 cargas</h3><div class="tab"><table><thead><tr><th>Quando</th><th>Parou em</th><th>Duração</th><th>Tipo</th><th>Temperatura</th><th>Como terminou</th></tr></thead><tbody id="cargas"></tbody></table></div></div>
   </section>
+
   <section class="tela" id="t-mapa">
     <div id="mapa"></div>
     <aside class="mside">
+      <div class="seg" role="group" aria-label="Período do mapa"><button id="m_hoje" aria-pressed="true">Hoje</button><button id="m_todos" aria-pressed="false">Todos os dias</button></div>
       <div class="mtop">
-        <div><h2>Rodou hoje</h2><div class="v" id="m_km">—</div></div>
+        <div><h2 id="m_kmt">Rodou hoje</h2><div class="v" id="m_km">—</div></div>
         <div><h2>Média</h2><div class="v" id="m_med">—</div></div>
       </div>
       <div class="cats" id="m_cats"></div>
-      <div class="dest">
+      <div class="dest" id="m_dest">
         <button id="m_bgasto" disabled><span>Onde mais gastou</span><strong id="m_pico">—</strong></button>
         <button id="m_breg" disabled><span>Onde mais recuperou</span><strong id="m_preg">—</strong></button>
         <button id="m_btudo"><span>Ver o trajeto inteiro</span><strong>⤢</strong></button>
       </div>
+      <div class="dest" id="m_top" hidden></div>
       <div class="maph" id="m_hint"></div>
     </aside>
   </section>
-</main>
 
-<nav role="tablist">
-  <button role="tab" data-t="dirigir">Dirigir</button><button role="tab" data-t="consumo">Consumo</button>
-  <button role="tab" data-t="bateria">Bateria</button><button role="tab" data-t="cargas">Cargas</button><button role="tab" data-t="mapa">Mapa</button>
-</nav>
+  <section class="tela duas" id="t-dias">
+    <div class="bloco largo"><h3>Previsão de hoje</h3>
+      <div id="p_vazio" class="exp"></div>
+      <div class="prev" id="p_cheio" hidden>
+        <div><h2 id="p_tit">Num dia como hoje você gasta</h2><div class="grande" id="p_kwh">—</div><div class="exp" id="p_exp"></div></div>
+        <div><h2>No fim do dia deve sobrar</h2><div class="fim" id="p_fim">—</div><div class="exp" id="p_fimexp"></div></div>
+      </div>
+      <div class="aprende" id="p_barra" hidden><i id="p_barrai"></i></div>
+    </div>
+    <div class="bloco largo"><h3>Gasto de cada dia, em kWh</h3><div class="exp" id="d_exp">a barra de hoje vai enchendo enquanto você roda</div><canvas id="g3"></canvas></div>
+    <div class="bloco largo"><h3>Dias guardados</h3><div class="tab"><table><thead><tr><th>Dia</th><th>Rodou</th><th>Gastou</th><th>Rendeu</th><th>Recuperou</th><th>Carga</th></tr></thead><tbody id="d_tab"></tbody></table></div></div>
+  </section>
+</main>
 
 <script>
 const $=id=>document.getElementById(id);
@@ -686,6 +899,8 @@ function render(d){
     $('realexp').textContent=Math.abs(dif)<=5?'igual ao que o carro mostra':`${nf(Math.abs(dif))} km a ${dif<0?'menos':'mais'} do que o carro mostra`}
   $('agora').innerHTML=r.agora==null?(v.vel<1.5?'parado':'—'):r.agora>250?'250<small>km ou mais</small>':u(r.agora,0,'km');
   $('aut').innerHTML=u(v.autonomia,0,'km');estrada(r.real,r.agora,v.autonomia);
+  $('tb_soc').textContent=v.soc==null?'—':nf(v.soc,0)+'%';$('tb_km').textContent=r.real==null?'':nf(r.real,0)+' km';
+  $('tb_nivel').setAttribute('width',v.soc==null?0:(21*Math.max(0,Math.min(100,v.soc))/100).toFixed(1));$('tb_nivel').setAttribute('fill',v.soc<15?'var(--bad)':'var(--real)');
   $('soc').innerHTML=nf(v.soc,0)+'<span class="un">%</span>';$('soc').style.color=v.soc<15?'var(--bad)':'';
   $('ate10').textContent=r.ate10==null?'':`${nf(r.ate10)} km até sobrar 10%`;
   const kw=v.kw,rec=kw>.2;
@@ -776,7 +991,7 @@ let L_map=null,L_fundo=null,L_tema='',L_cam=null,L_pos=null,L_init=false,L_pts=[
 function desloca(ll,px){if(ll.length<2)return ll;const P=ll.map(x=>L_map.latLngToLayerPoint(x)),n=P.length;
   return P.map((q,i)=>{const a=P[Math.max(0,i-1)],b=P[Math.min(n-1,i+1)];let dx=b.x-a.x,dy=b.y-a.y;const m=Math.hypot(dx,dy);if(m<1e-6)return ll[i];dx/=m;dy/=m;
     return L_map.layerPointToLatLng(L.point(q.x-dy*px,q.y+dx*px))})}
-function desenhaTrilha(){if(!L_map)return;if(L_trilha)L_map.removeLayer(L_trilha);L_trilha=L.layerGroup().addTo(L_map);
+function desenhaTrilha(){if(!L_map||L_modo!=='hoje')return;if(L_trilha)L_map.removeLayer(L_trilha);L_trilha=L.layerGroup().addTo(L_map);
   const contorno=L_tema==='Light'?'#ffffff':'#0b1622',off=L_map.getZoom()>=14?5:3;
   const linhas=L_runs.map(r=>({c:r.c,ll:desloca(r.ll,off)}));
   for(const r of linhas)L.polyline(r.ll,{color:contorno,weight:9,opacity:.95,lineCap:'round',lineJoin:'round',interactive:false}).addTo(L_trilha);
@@ -793,6 +1008,7 @@ async function mapaTick(){
     $('m_btudo').onclick=()=>{if(L_pts.length)L_map.flyToBounds(L_pts,{padding:[40,40],maxZoom:16,duration:.6})};
     $('m_bgasto').onclick=()=>{if(L_gLL)L_map.flyTo(L_gLL,17,{duration:.6})};$('m_breg').onclick=()=>{if(L_rLL)L_map.flyTo(L_rLL,17,{duration:.6})}}
   fundoMapa();L_map.invalidateSize();
+  if(L_modo==='todos')return mapaTodos();
   let d;try{d=await(await fetch('/trajeto',{cache:'no-store'})).json()}catch(e){return}
   const p=d.pts||[];
   $('m_hint').textContent=p.length?'Cada sentido fica do seu lado da rua: descida e subida da mesma rua aparecem lado a lado. Toque nos botões para ir até o ponto.':(gpsErro?'Toque em Permitir localização e deixe o GPS do aparelho ligado.':'Esperando o GPS do aparelho…');
@@ -825,6 +1041,90 @@ async function mapaTick(){
   $('m_pico').innerHTML=pg>0?pg.toFixed(0)+' kW':'—';$('m_bgasto').disabled=!L_gLL;
   $('m_preg').innerHTML=pr>0?'+'+pr.toFixed(0)+' kW':'—';$('m_breg').disabled=!L_rLL;
 }
+// ---- Mapa de todos os dias: cada quadradinho (~45 m, por sentido) mostra a media de todas as passagens.
+// A cor aqui e pelo rendimento (km por kWh), que nao depende da velocidade do dia.
+let L_modo='hoje',L_todos=null,L_cv=null,L_tAssin='',L_tInit=false,L_topo=[],H_d=null,H_t=0;
+const catE=e=>e<=-0.01?0:e<0.09?1:e<0.14?2:e<0.22?3:4;
+const MCD=['devolve energia: descida, freada','rende mais de 11 km por kWh','de 7 a 11 km por kWh','de 4,5 a 7 km por kWh','menos de 4,5 km por kWh'];
+function modoMapa(m){L_modo=m;$('m_hoje').setAttribute('aria-pressed',m==='hoje');$('m_todos').setAttribute('aria-pressed',m==='todos');
+  $('m_dest').hidden=m!=='hoje';$('m_top').hidden=m!=='todos';$('m_kmt').textContent=m==='hoje'?'Rodou hoje':'Dias no mapa';
+  if(L_map){if(m==='todos'){if(L_trilha){L_map.removeLayer(L_trilha);L_trilha=null}if(L_cam){L_map.removeLayer(L_cam);L_cam=null}}
+    else if(L_todos){L_map.removeLayer(L_todos);L_todos=null}}
+  L_assin='';L_tAssin='';guarda('mapa_modo',m);mapaTick()}
+$('m_hoje').onclick=()=>modoMapa('hoje');$('m_todos').onclick=()=>modoMapa('todos');
+async function pegaHist(){if(H_d&&Date.now()-H_t<15000)return H_d;
+  try{const r=await fetch('/historico',{cache:'no-store'});if(!r.ok)throw 0;H_d=await r.json();H_t=Date.now()}catch(e){H_d=null;H_t=Date.now()}return H_d}
+async function mapaTodos(){
+  const h=await pegaHist();
+  if(!h){$('m_hint').textContent='O mapa de todos os dias fica guardado no tablet. Abra o painel pelo tablet.';return}
+  $('m_hint').textContent=h.cel.length?'Cada trecho mostra a média de todas as vezes que você passou por ele. Cor forte: passou 3 dias ou mais. Cor clara: passou poucas vezes.':'Ainda não há trajetos guardados. Rode com o GPS do tablet ligado: o mapa vai se formando dia a dia.';
+  const assin=h.cel.length+'|'+L_tema+'|'+h.cel.reduce((a,c)=>a+c[4],0).toFixed(1);
+  if(assin===L_tAssin)return;L_tAssin=assin;
+  if(L_todos)L_map.removeLayer(L_todos);L_cv=L_cv||L.canvas({padding:.5});L_todos=L.layerGroup().addTo(L_map);
+  const contorno=L_tema==='Light'?'#ffffff':'#0b1622',km=[0,0,0,0,0],linhas=[],tudo=[];
+  for(const[la,lo,ux,uy,k,e,dias]of h.cel){if(k<0.015)continue;const cat=catE(e/k);km[cat]+=k;
+    // meio trecho de 24 m na direcao em que andava, 6 m para a direita (mao de direcao)
+    const f=111.32*Math.cos(la*Math.PI/180),m=0.024,o=0.006,cla=la-ux*o/111.32,clo=lo+uy*o/f;
+    linhas.push({a:[cla-uy*m/111.32,clo-ux*m/f],b:[cla+uy*m/111.32,clo+ux*m/f],cat,op:dias>=3?1:dias===2?.75:.5,k,e,dias,ll:[la,lo]});tudo.push([la,lo])}
+  for(const l of linhas)L.polyline([l.a,l.b],{renderer:L_cv,color:contorno,weight:10,opacity:.9*l.op,lineCap:'round',interactive:false}).addTo(L_todos);
+  for(const l of linhas)L.polyline([l.a,l.b],{renderer:L_cv,color:MC[l.cat].c,weight:6,opacity:l.op,lineCap:'round',interactive:false}).addTo(L_todos);
+  if(!L_tInit&&tudo.length){L_map.fitBounds(tudo,{padding:[40,40],maxZoom:15});L_tInit=true}
+  const tkm=km.reduce((a,b)=>a+b,0),te=linhas.reduce((a,l)=>a+l.e,0),nd=h.dias.filter(d=>d.km>=1).length;
+  $('m_km').innerHTML=nd+'<small> dias</small>';
+  $('m_med').innerHTML=tkm>1&&te>0.05?(tkm/te).toFixed(1)+'<small> km/kWh</small>':'—';
+  $('m_cats').innerHTML=MC.map((mm,i)=>{const pc=tkm>0?km[i]/tkm*100:0;
+    return`<div class="cat${km[i]<0.05?' zero':''}"><i style="background:${mm.c}"></i><b>${mm.n}</b><span class="q">${km[i].toFixed(1)} km</span><span class="d">${MCD[i]}</span><span class="q d">${pc.toFixed(0)}%</span><div class="p"><span style="width:${pc.toFixed(1)}%;background:${mm.c}"></span></div></div>`}).join('');
+  // os lugares que SEMPRE gastam mais ou recuperam mais (2 dias ou mais), um a cada 300 m no minimo
+  const escolhe=(l,n)=>{const r=[];for(const x of l){if(r.every(y=>hakm(x.ll,y.ll)>0.3))r.push(x);if(r.length>=n)break}return r};
+  const firmes=linhas.filter(l=>l.dias>=2&&l.k>=0.05);
+  const gasto=escolhe(firmes.filter(l=>l.e>0).sort((a,b)=>b.e/b.k-a.e/a.k),3),volta=escolhe(firmes.filter(l=>l.e<0).sort((a,b)=>a.e/a.k-b.e/b.k),2);
+  L_topo=[...gasto,...volta];
+  const bt=(l,i)=>`<button data-i="${i}"><i style="background:${MC[l.cat].c}"></i><span>${l.e<0?'Devolve energia':'Rende só '+nf(l.k/l.e,1)+' km por kWh'}</span><strong>${l.dias} dias</strong></button>`;
+  $('m_top').innerHTML=(gasto.length?'<h2>Onde você sempre gasta mais</h2>'+gasto.map(bt).join(''):'<h2>Os trechos que sempre gastam mais aparecem aqui depois de 2 dias passando pelo mesmo lugar.</h2>')
+    +(volta.length?'<h2>Onde sempre recupera</h2>'+volta.map((l,i)=>bt(l,i+gasto.length)).join(''):'')+'<button id="m_tudo2"><span>Ver o mapa inteiro</span><strong>⤢</strong></button>';
+  $('m_top').querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>L_map.flyTo(L_topo[+b.dataset.i].ll,17,{duration:.6}));
+  $('m_tudo2').onclick=()=>{if(tudo.length)L_map.flyToBounds(tudo,{padding:[40,40],maxZoom:16,duration:.6})};
+}
+
+// ---- Dias e previsao
+const SEM=['dom','seg','ter','qua','qui','sex','sáb'];
+const fds=()=>{const d=new Date().getDay();return d===0||d===6};
+function hojeS(){const d=new Date();return`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`}
+function dataTxt(s){const y=+s.slice(0,4),m=+s.slice(4,6),d=+s.slice(6,8);return`${s===hojeS()?'hoje':SEM[new Date(y,m-1,d).getDay()]}<small>${String(d).padStart(2,'0')}/${String(m).padStart(2,'0')}</small>`}
+let D_assin='';
+async function diasTick(){
+  const h=await pegaHist();
+  if(!h){$('p_vazio').textContent='A previsão usa os dias guardados no tablet. Abra o painel pelo tablet.';$('p_cheio').hidden=true;$('p_barra').hidden=true;return}
+  const p=h.prev||{},prec=p.precisa||5,n=p.n||0;
+  $('p_barra').hidden=n>=prec;$('p_barrai').style.width=Math.min(100,n/prec*100)+'%';
+  if(!p.kwh){$('p_cheio').hidden=true;
+    $('p_vazio').textContent=`Estou aprendendo como são os seus dias. Depois de ${prec} dias rodando, mostro quanto você costuma gastar por dia e com quanto de bateria vai fechar o dia. Dias guardados até agora: ${n}.`}
+  else{$('p_cheio').hidden=false;
+    $('p_vazio').textContent=n<prec?`Ainda aprendendo: ${n} de ${prec} dias. A previsão fica mais certa a cada dia.`:'';
+    $('p_tit').textContent=p.igual?(fds()?'Num fim de semana você costuma gastar':'Num dia útil você costuma gastar'):'Num dia normal você costuma gastar';
+    $('p_kwh').innerHTML=nf(p.kwh,1)+'<small>kWh</small>';
+    $('p_exp').textContent=`rodando uns ${nf(p.km)} km. Hoje já foram ${nf(p.usado,1)} kWh, faltam uns ${nf(p.falta,1)} kWh.`;
+    $('p_fim').innerHTML=p.soc_fim==null?'—':nf(p.soc_fim)+'<small>%</small>';$('p_fim').style.color=p.soc_fim!=null&&!p.aguenta?'var(--bad)':'';
+    $('p_fimexp').textContent=p.soc_fim==null?'Conecte ao carro para calcular.':(p.aguenta?'Dá para fechar o dia sem carregar.':'Vai precisar carregar hoje.')+(p.dias_carga?` A carga de agora dá para ${nf(p.dias_carga,1)} dias assim.`:'')}
+  barras(h.dias.slice(-14),p.kwh);
+  const k=JSON.stringify(h.dias.slice(-30));if(k===D_assin)return;D_assin=k;
+  $('d_tab').innerHTML=[...h.dias].reverse().slice(0,30).filter(d=>d.km>0||d.kwh>0).map(d=>`<tr><td>${dataTxt(d.dia)}</td><td>${nf(d.km,1)} km</td><td>${nf(d.kwh,1)} kWh</td><td>${d.km>=1&&d.mov>0?nf(d.km/d.mov,1)+' km/kWh':'—'}</td><td>${nf(d.regen,1)} kWh</td><td>${d.soc0!=null&&d.soc1!=null?nf(d.soc0)+'% → '+nf(d.soc1)+'%':d.soc1!=null?'agora '+nf(d.soc1)+'%':'—'}</td></tr>`).join('')||'<tr><td colspan="6">Nenhum dia guardado ainda.</td></tr>'}
+function barras(ds,media){const cv=$('g3'),W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;if(!W||!H)return;
+  cv.width=W*dpr;cv.height=H*dpr;const g=cv.getContext('2d'),css=getComputedStyle(document.documentElement),cor=n=>css.getPropertyValue(n).trim();g.scale(dpr,dpr);
+  const L=40,T=22,B=44,w=W-L-8,h=H-T-B,mx=Math.max(1,media||0,...ds.map(d=>d.kwh||0))*1.12,n=Math.max(7,ds.length),bw=w/n;
+  g.font='15px '+getComputedStyle(document.body).fontFamily;g.textBaseline='middle';g.textAlign='right';g.fillStyle=cor('--sub');
+  const passo=[1,2,5,10].find(q=>mx/q<=5)||10;
+  for(let y=0;y<=mx;y+=passo){const Y=T+h-y/mx*h;g.strokeStyle=cor('--linha');g.lineWidth=1;g.beginPath();g.moveTo(L,Y);g.lineTo(L+w,Y);g.stroke();g.fillText(nf(y),L-8,Y)}
+  ds.forEach((d,i)=>{const x=L+i*bw+bw*.18,bh=(d.kwh||0)/mx*h,hj=d.dia===hojeS(),c=x+bw*.32;
+    g.fillStyle=cor(hj?'--real':'--regen');g.globalAlpha=hj?1:.7;rr(g,x,T+h-bh,bw*.64,bh,Math.min(6,bw*.3));g.globalAlpha=1;
+    g.fillStyle=cor('--sub');g.textAlign='center';g.textBaseline='alphabetic';g.fillText(hj?'hoje':SEM[d.sem]+' '+d.dia.slice(6,8),c,H-22);g.fillText(nf(d.km)+' km',c,H-4)});
+  if(media){const Y=T+h-media/mx*h;g.setLineDash([6,5]);g.strokeStyle=cor('--txt');g.lineWidth=1.5;g.beginPath();g.moveTo(L,Y);g.lineTo(L+w,Y);g.stroke();g.setLineDash([]);
+    g.fillStyle=cor('--txt');g.textAlign='right';g.textBaseline='bottom';g.fillText('previsão '+nf(media,1)+' kWh',L+w,Y-4)}}
+function rr(g,x,y,w,h,r){if(h<=0)return;r=Math.min(r,h);g.beginPath();g.moveTo(x,y+h);g.lineTo(x,y+r);g.quadraticCurveTo(x,y,x+r,y);g.lineTo(x+w-r,y);g.quadraticCurveTo(x+w,y,x+w,y+r);g.lineTo(x+w,y+h);g.closePath();g.fill()}
+async function prevChip(){const h=await pegaHist(),p=h&&h.prev,c=$('p_chip');
+  if(!p||!p.kwh||p.soc_fim==null){c.style.display='none';return}
+  c.style.display='inline-block';c.innerHTML=p.aguenta?`Previsão: fecha o dia com <b>${nf(p.soc_fim)}%</b>`:`Previsão: <b style="color:var(--bad)">carregar hoje</b>, sobraria ${nf(p.soc_fim)}%`}
+modoMapa(guarda('mapa_modo')==='todos'?'todos':'hoje');
 let gpsErro='';
 function gpsStart(){
   if(!navigator.geolocation){gpsErro='sem GPS';return}
@@ -832,7 +1132,7 @@ function gpsStart(){
     fetch('/gps',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({lat:p.coords.latitude,lon:p.coords.longitude,spd:p.coords.speed,acc:p.coords.accuracy})}).catch(()=>{});
   },e=>{gpsErro=e.message||'sem permissão'},{enableHighAccuracy:true,maximumAge:2000,timeout:15000})}catch(e){gpsErro=''+e}
 }
-function desenhar(){if(aba==='mapa')mapaTick();if(aba==='consumo')grafico('g1',[[6,'--sub',2],[5,'--real',3.5]]);if(aba==='bateria')grafico('g2',[[2,'--uso',2]],true)}
+function desenhar(){if(aba==='mapa')mapaTick();if(aba==='dias')diasTick();if(aba==='consumo')grafico('g1',[[6,'--sub',2],[5,'--real',3.5]]);if(aba==='bateria')grafico('g2',[[2,'--uso',2]],true)}
 let ocupado=false;
 async function tick(){if(ocupado)return;ocupado=true;
   try{const d=await(await fetch('/dados?desde='+ultimoT,{cache:'no-store'})).json();falhas=0;
@@ -843,7 +1143,7 @@ async function tick(){if(ocupado)return;ocupado=true;
 $('fs').onclick=()=>{const e=document.documentElement;if(!document.fullscreenElement)(e.requestFullscreen||e.webkitRequestFullscreen||(()=>{})).call(e);else(document.exitFullscreen||document.webkitExitFullscreen).call(document)};
 addEventListener('resize',desenhar);
 tema();const ini=guarda('aba');abrir($('t-'+ini)?ini:'dirigir');
-gpsStart();tick();setInterval(tick,500);setInterval(()=>{if(aba==='mapa')mapaTick()},4000);
+gpsStart();tick();setInterval(tick,500);setInterval(()=>{if(aba==='mapa')mapaTick()},4000);setInterval(prevChip,30000);setTimeout(prevChip,3000);
 </script>
 </body>
 </html>
