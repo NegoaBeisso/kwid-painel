@@ -30,11 +30,15 @@ export async function monta(el) {
   cena.add(new T.HemisphereLight(0xffffff, 0x6a7a8a, 2.6)); const sol = new T.DirectionalLight(0xffffff, 1.6); sol.position.set(2, 5, -3); cena.add(sol);
 
   // ---- lataria: a foto, com cada lampada acendendo pela sua mascara, e a transparencia do modo por dentro
-  const U = { m: { value: tex[0] }, l: { value: tex[2] }, uF: { value: new T.Vector3() }, uT: { value: new T.Vector3() }, uS: { value: new T.Vector2() }, uX: { value: 0 }, uB: { value: 1 } };
+  const U = { m: { value: tex[0] }, l: { value: tex[2] }, uF: { value: new T.Vector3() }, uT: { value: new T.Vector3() }, uS: { value: new T.Vector2() }, uX: { value: 0 }, uB: { value: 1 }, ad: { value: null } };
+  // adesivo das portas da frente: retangulo medido na foto (metros, no carro). Le certo dos dois lados.
+  try { const t = await new T.TextureLoader().loadAsync('./adesivo.png'); t.colorSpace = T.NoColorSpace; t.anisotropy = 8; U.ad.value = t } catch (e) { const t = new T.DataTexture(new Uint8Array(4), 1, 1); t.needsUpdate = true; U.ad.value = t }
   const lata = new T.ShaderMaterial({ uniforms: U,
     vertexShader: 'varying vec2 u;varying vec3 p,n,v;void main(){u=uv;p=position;n=normalMatrix*normal;vec4 q=modelViewMatrix*vec4(position,1.);v=-q.xyz;gl_Position=projectionMatrix*q;}',
-    fragmentShader: `uniform sampler2D m,l;uniform vec3 uF,uT;uniform vec2 uS;uniform float uX,uB;varying vec2 u;varying vec3 p,n,v;
+    fragmentShader: `uniform sampler2D m,l,ad;uniform vec3 uF,uT;uniform vec2 uS;uniform float uX,uB;varying vec2 u;varying vec3 p,n,v;
 void main(){vec4 c=texture2D(m,u);if(c.a<.5)discard;
+ vec2 q=vec2(p.x+.095,p.y-.535)/vec2(.83,.222);if(p.z<0.)q.x=1.-q.x;vec4 w=texture2D(ad,q);
+ if(abs(p.z)>.55&&q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.)c.rgb=mix(c.rgb,w.rgb,w.a);
  vec3 k=texture2D(l,vec2(u.x,u.y*.5)).rgb;float s=texture2D(l,vec2(u.x,.5+u.y*.5)).r;
  float f=step(0.,p.x),st=(p.z<0.?uS.x:uS.y)*s;vec3 F=k*f,R=k*(1.-f);
  c.rgb*=uB*(1.-F.r*(1.-uF.x)*.6-R.r*(1.-max(uT.x,uT.y))*.72);
@@ -156,10 +160,11 @@ void main(){vec4 c=texture2D(m,u);if(c.a<.5)discard;
     if (x) { pintaBateria(t / 1000); Uf.t.value = fluxoT; Uf.c.value.copy(corE); Uf.i.value = at.e; Ue.i.value = car.plugue ? 0 : at.e; mMotor.emissive.copy(corE).multiplyScalar(at.e * .4); cabo.visible = !!car.plugue && car.kw > .3; Uc.t.value = t / 700 }
     mEne.material.color.copy(corE); mEne.material.opacity = at.e * (dia ? .38 : .3); mSombra.material.opacity = dia ? .5 : .75;
     mFacho.material.opacity = (dia ? .35 : .5) * at.baixo + .25 * at.alto; mFacho.scale.x = 1 + .12 * at.alto; mTras.material.opacity = Math.max(at.lanterna * .16, at.freio * .42); mRe.material.opacity = at.re * .38;
-    const R = cz4[0] * Math.max(1, 1.15 / (W / H)), aq = az + (base === 'tras' && !dirigindo ? balanco : 0), ox = cz4[2]; cam.fov = cz4[1]; cam.position.set(ox + Math.cos(aq) * Math.cos(elv) * R, cz4[3] + .06 + Math.sin(elv) * R, Math.sin(aq) * Math.cos(elv) * R); cam.lookAt(ox, cz4[3], 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    const gk = base === 'tras' ? lim(Math.cos(az - VISTA.tras[0]) * 1.6 - .6, 0, 1) : 1; // girou com o dedo: chega perto e centra no carro
+    const R = mix(Math.min(cz4[0], 8.6), cz4[0], gk) * Math.max(1, 1.15 / (W / H)), aq = az + (base === 'tras' && !dirigindo ? balanco : 0), ox = cz4[2] * gk; cam.fov = cz4[1]; cam.position.set(ox + Math.cos(aq) * Math.cos(elv) * R, cz4[3] + .06 + Math.sin(elv) * R, Math.sin(aq) * Math.cos(elv) * R); cam.lookAt(ox, cz4[3], 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     for (const b of brilhos) { const v = b.canal === 'seta' ? (b.lado > 0 ? at.se : at.sd) : at[b.canal]; const f = v > .01 ? lim((D.copy(cam.position).sub(b.k.position).normalize().dot(b.n) - .05) * 2.4, 0, 1) : 0; b.k.visible = f > 0; b.k.material.opacity = v * f * (dia ? .7 : .9) * (1 - .55 * at.x) }
     for (const [d, p] of [[rBat, [BX - .35, .62, 0]], [rMot, [1.25, 1.02, 0]]]) { const on = at.x > .6; d.hidden = !on; if (on) { V.set(...p).project(cam); d.style.transform = `translate(${((V.x + 1) / 2 * W).toFixed(1)}px,${((1 - V.y) / 2 * H).toFixed(1)}px) translate(-50%,-100%)` } }
-    { const p = rua && !raio && base === 'tras' && via.estado === 'ok' && via.prox, perto = p && p.m < 140; // placas com o nome das ruas da proxima esquina
+    { const p = rua && !raio && base === 'tras' && via.estado === 'ok' && Math.cos(az - VISTA.tras[0]) > .8 && via.prox, perto = p && p.m < 140; // placas com o nome das ruas da proxima esquina
       for (const [d, s, lado] of [[rEsq, p && p.esq, 'esq'], [rDir, p && p.dir, 'dir']]) { let on = !!(perto && s && s.nome);
         if (on) { const l = p.no.l + 7; V.set(p.no.x + Math.cos(s.a) * l, 1.1, p.no.z + Math.sin(s.a) * l).applyMatrix4(rua.mundo.matrixWorld); on = V.x > -1.5; V.project(cam); if (Math.abs(V.y) > .96) on = false }
         d.hidden = !on; if (!on) continue; const tx = curto(s.nome); if (d.dataset.n !== tx) { d.dataset.n = tx; d.innerHTML = lado === 'esq' ? '<i>←</i><b></b>' : '<b></b><i>→</i>'; d.querySelector('b').textContent = tx; d.classList.toggle('nao', !s.pode); d.larg = 0 }
