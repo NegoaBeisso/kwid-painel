@@ -1,6 +1,6 @@
 ﻿// sw.js - deixa o painel abrir mesmo sem internet. Sempre tenta a versao nova primeiro.
-const CACHE = 'kwid-v202612231914';
-self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './index.html', './manifest.webmanifest', './icon-192.png', './carro3d.js', './three.min.js', './kwid3d.glb']))) });
+const CACHE = 'kwid-v202612231945';
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './index.html', './manifest.webmanifest', './icon-192.png', './carro3d.js', './rua.js', './three.min.js', './kwid3d.glb']))) });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);

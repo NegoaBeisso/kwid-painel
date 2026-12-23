@@ -10,13 +10,15 @@ const LAMP = {  // lado esquerdo do carro (z negativo); o direito e o espelho. n
   re: [[-1.624, .936, -.588], [-.916, .132, -.378]], seta_t: [[-1.647, .93, -.527], [-.948, .047, -.315]],
   freio3: [[-1.431, 1.303, 0], [-.77, .639, 0]]
 };
-const VISTA = { tras: [3.68, .2], frente: [-.62, .16], dentro: [-.72, .5] };
+// vista: [giro, altura, distancia, abertura, para onde olha (na frente do carro), altura do olhar]
+const VISTA = { tras: [3.23, .25, 15.5, 40, 3.6, .6], frente: [-.62, .16, 7.6, 26, 0, .6], dentro: [-.72, .5, 9.3, 26, 0, .5] };
+const curto = n => n.replace(/^Rua /, 'R. ').replace(/^Avenida /, 'Av. ').replace(/^Travessa /, 'Tv. ').replace(/^Alameda /, 'Al. ').replace(/^Rodovia /, 'Rod. ').replace(/^Estrada /, 'Estr. ').replace(/^Praça /, 'Pça. ');
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), mix = (a, b, t) => a + (b - a) * t;
 
 export async function monta(el) {
   const r = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   r.outputColorSpace = T.LinearSRGBColorSpace;
-  let pr = Math.min(devicePixelRatio || 1, 2); r.setPixelRatio(pr);
+  let pr = Math.min(devicePixelRatio || 1, 1.5); r.setPixelRatio(pr);
   const buf = await (await fetch('./kwid3d.glb').then(x => { if (!x.ok) throw new Error('sem o arquivo do carro'); return x })).arrayBuffer();
   const dv = new DataView(buf), jl = dv.getUint32(12, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jl))), B0 = 28 + jl;
   const bv = i => { const v = J.bufferViews[i]; return new Uint8Array(buf, B0 + v.byteOffset, v.byteLength) };
@@ -24,7 +26,7 @@ export async function monta(el) {
   const tex = await Promise.all(J.images.map(async m => {
     const t = new T.Texture(await createImageBitmap(new Blob([bv(m.bufferView)], { type: m.mimeType }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
     t.flipY = false; t.colorSpace = T.NoColorSpace; t.anisotropy = 4; t.needsUpdate = true; return t }));
-  const cena = new T.Scene(), cam = new T.PerspectiveCamera(24, 1, .3, 40), carro = new T.Group(); cena.add(carro);
+  const cena = new T.Scene(), cam = new T.PerspectiveCamera(36, 1, .3, 300), carro = new T.Group(); cena.add(carro);
   cena.add(new T.HemisphereLight(0xffffff, 0x6a7a8a, 2.6)); const sol = new T.DirectionalLight(0xffffff, 1.6); sol.position.set(2, 5, -3); cena.add(sol);
 
   // ---- lataria: a foto, com cada lampada acendendo pela sua mascara, e a transparencia do modo por dentro
@@ -103,13 +105,14 @@ void main(){vec4 c=texture2D(m,u);if(c.a<.5)discard;
 
   // ---- textos por cima (carga na bateria, potencia no motor)
   const cv = r.domElement; el.prepend(cv);
-  const rot = c => { const d = document.createElement('div'); d.className = 'c3r ' + c; d.hidden = true; el.append(d); return d }, rBat = rot('bat3'), rMot = rot('mot3');
+  let rua = null, via = { estado: 'gps', rua: '', prox: null }; try { const M = await import('./rua.js'); rua = M.criaRua(cena, v => { via = v }) } catch (e) { via.estado = 'fora'; console.warn('ruas fora:', e) }
+  const rot = c => { const d = document.createElement('div'); d.className = 'c3r ' + c; d.hidden = true; el.append(d); return d }, rBat = rot('bat3'), rMot = rot('mot3'), rEsq = rot('via3'), rDir = rot('via3');
 
   // ---- estado
   const man = { drl: true, farol: 0, lanterna: false, freio: false, re: false, seta: '' };   // o que foi ligado no botao
   const car = { vel: 0, kw: null, soc: null, plugue: 0, marcha: null, freio: false, re: false }; // o que o carro informou
   const at = { drl: 0, baixo: 0, alto: 0, lanterna: 0, freio: 0, re: 0, se: 0, sd: 0, x: 0, e: 0 };
-  let raio = false, dia = false, ativo = true, base = 'tras', az = VISTA.tras[0], elv = VISTA.tras[1], livre = 0, dirigindo = null, suja = true, giro = 0, pisca0 = 0, fluxoT = 0;
+  let raio = false, dia = false, ativo = true, base = 'tras', az = VISTA.tras[0], elv = VISTA.tras[1], cz4 = VISTA.tras.slice(2), volante = 0, balanco = 0, livre = 0, dirigindo = null, suja = true, giro = 0, pisca0 = 0, fluxoT = 0;
   const corE = new T.Color(0x3fe0bd), alvoE = new T.Color(), V = new T.Vector3(), D = new T.Vector3(), K = new T.Color();
   function corEnergia(kw) { // verde = economico, amarelo = medio, vermelho = gastando muito, azul = recuperando
     if (kw > .3) return alvoE.set(0x2f9dff);
@@ -124,13 +127,16 @@ void main(){vec4 c=texture2D(m,u);if(c.a<.5)discard;
   ax.addEventListener('pointermove', e => { if (!dirigindo) return; az = dirigindo[2] - (e.clientX - dirigindo[0]) * .009; elv = lim(dirigindo[3] + (e.clientY - dirigindo[1]) * .006, .02, 1.35); livre = performance.now() + 9000; suja = true });
   for (const n of ['pointerup', 'pointercancel']) ax.addEventListener(n, () => { dirigindo = null });
   const ve = (v, seg = 0) => { base = v; livre = 0; clearTimeout(ve.t); if (seg) ve.t = setTimeout(() => { base = raio ? 'dentro' : 'tras'; suja = true }, seg * 1000); suja = true };
-  let pronto = false, W = 0, H = 0; const mede = () => { const b = el.getBoundingClientRect(); if (b.width > 10 && b.height > 10 && (Math.abs(b.width - W) > 1 || Math.abs(b.height - H) > 1)) { W = b.width; H = b.height; r.setPixelRatio(pr); r.setSize(W, H); cam.aspect = W / H; suja = true; if (pronto) desenha(ult + passo) } };
+  let pronto = false, W = 0, H = 0, topo = 0; const mede = () => { const b = el.getBoundingClientRect(); if (b.width > 10 && b.height > 10 && (Math.abs(b.width - W) > 1 || Math.abs(b.height - H) > 1)) { W = b.width; H = b.height; r.setPixelRatio(pr); r.setSize(W, H); cam.aspect = W / H; suja = true; { const t = document.querySelector('.topo3'); topo = t ? Math.max(0, t.getBoundingClientRect().bottom - b.top + 6) : 0 } if (pronto) desenha(ult + passo) } };
   new ResizeObserver(mede).observe(el); mede();
 
-  let ult = 0, lento = 0, custo = 0, passo = 32;
+  // se o tablet derrubar a placa de video (memoria cheia, tela apagada), some com o quadro e volta sozinho
+  cv.addEventListener('webglcontextlost', () => { cv.style.visibility = 'hidden' }); cv.addEventListener('webglcontextrestored', () => { cv.style.visibility = ''; suja = true });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) suja = true });
+  let ult = 0, ultDes = 0, lento = 0, custo = 0, passo = 32;
   function quadro(t) { requestAnimationFrame(quadro); desenha(t) }
   function desenha(t) {
-    if (!ativo || !W || t - ult < passo - 4) return;
+    if (!ativo || !W || t - ult < passo - 4 || cv.style.visibility) return;
     const real = t - ult, dt = Math.min(.1, real / 1000); ult = t;
     // luzes: o botao OU o carro acende
     const pis = man.seta ? (((t - pisca0) % 760) < 400 ? 1 : 0) : 0, freio = man.freio || car.freio, re = man.re || car.re;
@@ -138,19 +144,26 @@ void main(){vec4 c=texture2D(m,u);if(c.a<.5)discard;
       se: man.seta === 'esq' || man.seta === 'alerta' ? pis : 0, sd: man.seta === 'dir' || man.seta === 'alerta' ? pis : 0, x: raio ? 1 : 0, e: car.kw != null && Math.abs(car.kw) > .3 ? lim(.7 + Math.abs(car.kw) / 40, 0, 1) : 0 };
     let anda = suja; suja = false;
     for (const k in at) { const d = al[k] - at[k]; if (Math.abs(d) > .004) { at[k] += d * Math.min(1, dt * (k === 'x' ? 5 : k === 'e' ? 4 : 16)); anda = true } else at[k] = al[k] }
-    if (!dirigindo && t > livre) { const [a, e] = VISTA[base]; let d = (a - az) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI;
+    if (!dirigindo && t > livre) { const [a, e, ...q] = VISTA[base]; q.forEach((v, i) => { const d = v - cz4[i]; if (Math.abs(d) > .004) { cz4[i] += d * Math.min(1, dt * 3.2); anda = true } }); let d = (a - az) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI;
       if (Math.abs(d) + Math.abs(e - elv) > .002) { const f = Math.min(1, dt * 3.2); az += d * f; elv += (e - elv) * f; anda = true } }
-    if (car.vel > .8) { giro -= (car.re ? -1 : 1) * Math.min(9, car.vel / 3.6 / .29) * dt; for (const n in N) if (n.startsWith('roda')) N[n].rotation.z = giro; anda = true }
+    const vms = (car.vel ?? (rua ? rua.vel() * 3.6 : 0)) / 3.6; if (rua && rua.anda(dt, car.re ? 0 : vms, dia, cam)) anda = true;
+    { const c = rua && vms > .5 ? lim(rua.curva(), -1.2, 1.2) : 0; volante += (lim(c * 6 / Math.max(3, vms), -.5, .5) - volante) * Math.min(1, dt * 6); balanco += (c * .22 - balanco) * Math.min(1, dt * 2.5); for (const n in N) if (/^roda/.test(n) && N[n].position.x > .5) { N[n].rotation.order = 'YXZ'; N[n].rotation.y = -volante } }
+    if (vms > .25) { giro -= (car.re ? -1 : 1) * Math.min(9, vms / .29) * dt; for (const n in N) if (n.startsWith('roda')) N[n].rotation.z = giro; anda = true }
     if (at.e > 0) { corE.lerp(corEnergia(car.kw), Math.min(1, dt * 5)); if (raio || at.x > 0) { fluxoT += (car.kw > 0 ? -1 : 1) * dt * lim(.6 + Math.abs(car.kw) / 9, .6, 3.6); anda = true } }
-    if (!anda) { lento = 0; return }
+    if (!anda && t - ultDes < 1200) { lento = 0; return } ultDes = t;
     U.uF.value.set(at.drl, at.baixo, at.alto); U.uT.value.set(at.lanterna, at.freio, at.re); U.uS.value.set(at.se, at.sd); U.uX.value = at.x; U.uB.value = 1.04;
     const x = at.x > 0; lata.transparent = x; N.estrutura.visible = N.forro.visible = !x; dentro.visible = x; acX.opacity = 1 - .72 * at.x; for (const n in N) if (/^(retro|rack|antena)/.test(n)) { N[n].material = x ? acX : basico[1]; N[n].renderOrder = x ? 6 : 0 }
     if (x) { pintaBateria(t / 1000); Uf.t.value = fluxoT; Uf.c.value.copy(corE); Uf.i.value = at.e; Ue.i.value = car.plugue ? 0 : at.e; mMotor.emissive.copy(corE).multiplyScalar(at.e * .4); cabo.visible = !!car.plugue && car.kw > .3; Uc.t.value = t / 700 }
     mEne.material.color.copy(corE); mEne.material.opacity = at.e * (dia ? .38 : .3); mSombra.material.opacity = dia ? .5 : .75;
     mFacho.material.opacity = (dia ? .35 : .5) * at.baixo + .25 * at.alto; mFacho.scale.x = 1 + .12 * at.alto; mTras.material.opacity = Math.max(at.lanterna * .16, at.freio * .42); mRe.material.opacity = at.re * .38;
-    const R = (W / H > 1.4 ? 6.7 : 6.7 * 1.4 / (W / H)) * (1 + .14 * at.x); cam.position.set(Math.cos(az) * Math.cos(elv) * R, .66 + Math.sin(elv) * R, Math.sin(az) * Math.cos(elv) * R); cam.lookAt(0, .6, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    const R = cz4[0] * Math.max(1, 1.15 / (W / H)), aq = az + (base === 'tras' && !dirigindo ? balanco : 0), ox = cz4[2]; cam.fov = cz4[1]; cam.position.set(ox + Math.cos(aq) * Math.cos(elv) * R, cz4[3] + .06 + Math.sin(elv) * R, Math.sin(aq) * Math.cos(elv) * R); cam.lookAt(ox, cz4[3], 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     for (const b of brilhos) { const v = b.canal === 'seta' ? (b.lado > 0 ? at.se : at.sd) : at[b.canal]; const f = v > .01 ? lim((D.copy(cam.position).sub(b.k.position).normalize().dot(b.n) - .05) * 2.4, 0, 1) : 0; b.k.visible = f > 0; b.k.material.opacity = v * f * (dia ? .7 : .9) * (1 - .55 * at.x) }
     for (const [d, p] of [[rBat, [BX - .35, .62, 0]], [rMot, [1.25, 1.02, 0]]]) { const on = at.x > .6; d.hidden = !on; if (on) { V.set(...p).project(cam); d.style.transform = `translate(${((V.x + 1) / 2 * W).toFixed(1)}px,${((1 - V.y) / 2 * H).toFixed(1)}px) translate(-50%,-100%)` } }
+    { const p = rua && !raio && base === 'tras' && via.estado === 'ok' && via.prox, perto = p && p.m < 140; // placas com o nome das ruas da proxima esquina
+      for (const [d, s, lado] of [[rEsq, p && p.esq, 'esq'], [rDir, p && p.dir, 'dir']]) { let on = !!(perto && s && s.nome);
+        if (on) { const l = p.no.l + 7; V.set(p.no.x + Math.cos(s.a) * l, 1.1, p.no.z + Math.sin(s.a) * l).applyMatrix4(rua.mundo.matrixWorld); on = V.x > -1.5; V.project(cam); if (Math.abs(V.y) > .96) on = false }
+        d.hidden = !on; if (!on) continue; const tx = curto(s.nome); if (d.dataset.n !== tx) { d.dataset.n = tx; d.innerHTML = lado === 'esq' ? '<i>←</i><b></b>' : '<b></b><i>→</i>'; d.querySelector('b').textContent = tx; d.classList.toggle('nao', !s.pode); d.larg = 0 }
+        const w = (d.larg ||= (d.alt = d.offsetHeight, d.offsetWidth)) / 2 + 10, x = lim((V.x + 1) / 2 * W, w, W - w), y = Math.max((1 - V.y) / 2 * H, topo + d.alt); d.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`; d.style.opacity = lim((140 - p.m) / 30, 0, 1) } }
     r.render(cena, cam);
     // tablet lento: primeiro baixa a nitidez, depois os quadros por segundo
     custo = custo * .9 + Math.min(200, real) * .1; if (custo > passo * 1.7) { if (++lento > 45) { lento = 0; if (pr > 1) { pr = Math.max(1, pr - .5); W = 0; mede() } else if (passo < 60) passo = 66; custo = passo } } else lento = 0;
@@ -159,7 +172,7 @@ void main(){vec4 c=texture2D(m,u);if(c.a<.5)discard;
   const nf = (x, c) => x.toLocaleString('pt-BR', { minimumFractionDigits: c, maximumFractionDigits: c });
   return {
     dados(d) { // marcha: 1 parado, 2 re, 3 neutro, 4 andar
-      const lento_ = (d.vel ?? 0) < 25; car.vel = d.vivo ? d.vel || 0 : 0; car.kw = d.vivo ? d.kw : null; car.plugue = d.plugue; car.marcha = d.vivo ? d.marcha : null;
+      const lento_ = (d.vel ?? 0) < 25; car.vel = d.vivo && d.vel != null ? d.vel : null; car.kw = d.vivo ? d.kw : null; car.plugue = d.plugue; car.marcha = d.vivo ? d.marcha : null;
       car.re = !!d.vivo && d.marcha === 2 && lento_; car.freio = !!d.vivo && (d.freio === 2 || d.freio === 4 || d.luzfreio === 1);
       if (car.soc !== d.soc || dia !== !!d.dia) suja = true; car.soc = d.soc; dia = !!d.dia;
       rBat.textContent = d.soc == null ? '' : nf(d.soc, 0) + '%'; rMot.textContent = car.kw == null || Math.abs(car.kw) < .3 ? '' : nf(Math.abs(car.kw), 1) + ' kW';
@@ -170,8 +183,9 @@ void main(){vec4 c=texture2D(m,u);if(c.a<.5)discard;
       if (lig && !raio) ve(n === 'drl' || n === 'farol' ? 'frente' : 'tras', n === 'drl' || n === 'farol' ? 12 : 0); return this.estado() },
     estado: () => ({ ...man, carroRe: car.re, carroFreio: car.freio, marcha: car.marcha }),
     poe(s) { for (const k of ['drl', 'farol', 'lanterna']) if (s && k in s) man[k] = s[k]; suja = true },
+    gps(p) { if (rua && !(car.re && p.vel < 7)) { rua.fix(p); suja = true } }, simula(la, lo) { rua && rua.simula(la, lo) }, via: () => via,
     raiox(v) { raio = v; ve(v ? 'dentro' : 'tras') }, ativo(v) { ativo = v; if (v) { suja = true; mede() } }, vista: ve,
-    info: () => ({ tri: r.info.render.triangles, chamadas: r.info.render.calls, pr, passo, custo }),
+    vistas: VISTA, info: () => ({ rua: rua && rua.info(), tri: r.info.render.triangles, chamadas: r.info.render.calls, pr, passo, custo }),
     adianta(seg) { for (let i = 0, t = ult; i < seg * 25; i++) desenha(t += 40) }
   };
 }
