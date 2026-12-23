@@ -660,7 +660,8 @@ async function passo() {
     // Antes: a cada 5 voltas lia os 18 dados de uma vez (uns 3 s sem atualizar potencia e velocidade).
     // Agora: toda volta le os 3 rapidos (potencia e velocidade) + 1 dado lento, em rodizio.
     const lentos = DIDS.filter(l => !l[6]);
-    for (const l of DIDS) if (l[6]) E.fila.push(l);
+    // a velocidade entra 2 vezes por volta: o carrinho da tela depende dela para nao atrasar
+    const vel = DIDS.find(l => l[1] === 'vel'); E.fila.push(vel); for (const l of DIDS) if (l[6]) E.fila.push(l);
     // freio toda volta; o ultimo lugar alterna entre um dado lento e o cambio (andando devagar) ou a luz de freio (andando)
     E.fila.push(LUZ[1]);
     if (E.ciclo % 2) E.fila.push(lentos[(E.lentoI = ((E.lentoI || 0) + 1) % lentos.length)]);
@@ -670,7 +671,7 @@ async function passo() {
   const l = E.fila.shift();
   const x = valor(await enviar(l[0]), l);
   // resposta atrasada nao apaga o ultimo valor bom (a tela nao fica piscando)
-  if (x != null) { E.v[l[1]] = x; E.ultimaResp = Date.now() }
+  if (x != null) { E.v[l[1]] = x; E.ultimaResp = Date.now(); if (l[1] === 'vel' && window.aoVel) window.aoVel(x) }
   if (E.vazios >= 15) throw new Error('adaptador parou de responder');
 }
 async function laco() {
@@ -687,13 +688,14 @@ async function lacoSim() {
   };
   E.cargas = historico(Object.fromEntries(Object.entries(ex).map(([k, s]) => [k, s.split(' ').map(h => parseInt(h, 16))])));
   E.adaptador = true;
+  setInterval(() => { const q = window.C3 && C3.velSim(); if (q != null) { E.v.vel = R(q * 3.6, 1); if (window.aoVel) window.aoVel(E.v.vel) } }, 250);
   for (;;) {
     const s = Date.now() / 1000, v = E.v;
     v.soc = R(62 - (s % 900) / 60, 2); v.hv = R(268 + v.soc / 10 + 3 * Math.sin(s / 7), 1);
     v.corrente = R(-30 * Math.sin(s / 15) - 8, 2); v.temp = 29; v.temp_max = 30; v.temp_agua = 41;
     v.energia = R(v.soc * 0.24, 2); v.pot_desc = 50; v.pot_carga = 37; v.soh = 89; v.bat12 = 13.3;
     v.odometro = 99654; v.autonomia = Math.round(v.soc * 2); v.plugue = 0; v.estado = 5; v.isolamento = 0; v.inv_a = 0;
-    v.vel = Math.max(0, R(45 + 40 * Math.sin(s / 40), 1));
+    if (!(window.C3 && C3.velSim() != null)) v.vel = Math.max(0, R(45 + 40 * Math.sin(s / 40), 1));
     v.marcha = 4; v.freio = v.kw > 4 ? 2 : 1; v.luzfreio = 0;
     if (/[?&]re=1/.test(location.search)) { v.marcha = 2; v.vel = 4; v.freio = 1 }
     if (/[?&]plug=1/.test(location.search)) { v.marcha = 1; v.vel = 0; v.plugue = 1; v.corrente = 22; v.freio = 1 }
@@ -1089,7 +1091,7 @@ function luzes(){if(!C3)return;$('rua').hidden=$('credito').hidden=!$('c3menu').
     b.lastChild.textContent=doCarro?'pelo carro':n==='farol'?['desligado','baixo','alto'][e.farol]:n==='lanterna'&&!e.lanterna&&e.farol?'com o farol':o?(n==='re'||n==='lanterna'||n==='esq'||n==='dir'||n==='seta'?'ligada':'ligado'):(n==='re'||n==='lanterna'||n==='esq'||n==='dir'?'desligada':'desligado')});
   $('c3aviso').textContent='Acende só no desenho, não no carro de verdade. '+(e.marcha==null?'Ré e freio acendem sozinhos quando o carro informar.':`O carro informa: câmbio ${MARCHA[e.marcha]??'mudando'}, freio ${e.carroFreio?'pisado':'solto'}.`)}
 let vezes3d=0;async function carro3d(){
-  try{const M=await import('./carro3d.js?v=f576fa16');$('c3').hidden=false;document.querySelector('.cluster').classList.add('tem3d');C3=await M.monta($('c3v'));window.C3=C3}
+  try{const M=await import('./carro3d.js?v=5e3427a3');$('c3').hidden=false;document.querySelector('.cluster').classList.add('tem3d');C3=await M.monta($('c3v'));window.C3=C3}
   catch(e){console.warn('3D fora:',e);$('c3').hidden=true;document.querySelector('.cluster').classList.remove('tem3d');C3=null;$('c3v').textContent='';if(vezes3d++<4)setTimeout(carro3d,20000);return}
   try{C3.poe(JSON.parse(guarda('luzes')||'null'))}catch(e){}
   const vista=x=>{C3.raiox(x);guarda('raiox',x?'1':'0');document.querySelectorAll('.c3seg [data-x]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.x==='1')===x))};
@@ -1100,10 +1102,12 @@ let vezes3d=0;async function carro3d(){
   C3.ativo(aba==='dirigir');luzes()}
 // nome da rua e distancia ate a proxima esquina, embaixo do carro
 let ultGps=null;
+window.aoVel=x=>{$('vel').textContent=nf(x);if(C3)C3.vel(x)}; // chamado na hora em que o carro responde, sem esperar a volta da tela
 function placaRua(){const v=C3.via(),b=$('rua').children[0],s=$('rua').children[1];let n=v.rua||'',t='';
   if(v.estado==='ok'){if(!n)n='Rua sem nome no mapa';const m=v.prox&&v.prox.m;t=m==null?'':m<12?'na esquina':m<250?`próxima esquina em ${Math.round(m/10)*10} m`:''}
   else if(v.estado==='perdido')t='GPS sem sinal agora';else if(v.estado==='gps')t=gpsErro?'Permita a localização para ver a sua rua':'Esperando o GPS achar a sua rua';else if(v.estado==='internet')t='Sem internet para baixar as ruas daqui';else if(v.estado==='carregando')t='Baixando as ruas daqui';else if(v.estado==='vazio')t='Não há ruas no mapa neste ponto';
-  if(b.textContent!==n)b.textContent=n;if(s.textContent!==t)s.textContent=t;$('rua').hidden=(!n&&!t)||!$('c3menu').hidden}
+  if(b.textContent!==n)b.textContent=n;if(s.textContent!==t)s.textContent=t;$('rua').hidden=(!n&&!t)||!$('c3menu').hidden;
+  const c='© OpenStreetMap, OpenMapTiles, OpenFreeMap',z={giro:'Curvas pelo sensor de giro',calculado:'Curvas pelo sensor de movimento',aprendendo:'Aprendendo a sentir as curvas',sem:'Curvas só pelo GPS'}[C3.sensor()],k=z?z+'. '+c:c;if($('credito').textContent!==k)$('credito').textContent=k}
 
 // ---- Mapa. kw negativo = gastando; positivo = recuperando (freada/descida) ou carregando.
 const MC=[

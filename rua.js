@@ -93,7 +93,7 @@ export function criaRua(cena, avisa) {
 
   // ---- estado
   let O = null, mpt = 1, G = null, centro = null, fila = false, obra = null, tFix = 0, tema = '', ultErro = 0, status = 'gps';
-  const tiles = new Map(), pos = { x: 0, z: 0, a: 0, lat: 0, ok: false }; let alvo = null, solto = null, gps = null, vGps = 0, prox = null, tProx = 0, sim = null, andou = 0, salvo = 0, taxa = 0, nomeAt = '';
+  const tiles = new Map(), pos = { x: 0, z: 0, a: 0, lat: 0, ok: false }; let alvo = null, gps = null, vGps = 0, prox = null, tProx = 0, sim = null, andou = 0, salvo = 0, nomeAt = '';
   const paraXZ = (lat, lon) => { const [x, y] = tileDe(lat, lon); return [(x - O[0]) * mpt * K, (y - O[1]) * mpt * K] };
 
   async function garante(x, z) { // pede os pedacos do mapa que faltam em volta
@@ -140,18 +140,16 @@ export function criaRua(cena, avisa) {
       if (r.o) { let q = pro; for (; q < e.len; q += 22) if (q > g0 + 1.5 && q < g1 - 1.5) { const x = A.x + cx * q, z = A.z + cz * q, d = r.o < 0 ? PI : 0; for (const k of [2.5, -2.5]) quad(x, z, e.ang + d + k, 1.05, .11, 2) } pro = q - e.len } } }
     yield; poeGeo(borda, bP, bT); poeGeo(rua, rP, rT); poeGeo(marca, mP, mT); poeGeo(area, aP, aT); yield; poeGeo(pred, eP, eT, eN);
     G = { nos, ed, nm }; prox = null; tProx = 0; mundo.visible = ed.length > 0; reta.visible = !mundo.visible; status = ed.length ? 'ok' : 'vazio';
-    if (alvo) { const c = casa(alvo.x, alvo.z, alvo.a, 1); alvo = c || alvo; if (!c) alvo.e = -1 } if (sim) sim.c = null;
+    if (R) refaz(R); if (sim && sim.R) refaz(sim.R);
   }
 
   // ---- encaixa um ponto do GPS na rua certa
   function casa(x, z, a, peso) { if (!G) return null; let m = null, mc = 26;
     G.ed.forEach((e, i) => { const A = G.nos[e.a], cx = Math.cos(e.ang), cz = Math.sin(e.ang), dx = x - A.x, dz = z - A.z, s = Math.max(0, Math.min(e.len, dx * cx + dz * cz)), d = Math.hypot(dx - cx * s, dz - cz * s); if (d > 17) return;
-      for (const g of [1, -1]) { let c = d + (e.r.c === 4 ? 3.5 : 0) + (e.r.z < 0 ? 4 : 0) + (e.o && e.o !== g ? 9 : 0) + (alvo && alvo.r === e.r && alvo.g === g ? -1.5 : 0); if (a != null) c += Math.abs(norm(e.ang + (g < 0 ? PI : 0) - a)) / PI * 26 * peso; else if (g < 0) c += .1; if (c < mc) { mc = c; m = { e: i, g, s: g > 0 ? s : e.len - s, r: e.r } } } });
+      for (const g of [1, -1]) { let c = d + (e.r.c === 4 ? 3.5 : 0) + (e.r.z < 0 ? 4 : 0) + (e.o && e.o !== g ? 9 : 0) + (alvo && alvo.r === e.r && alvo.g === g ? -1.5 : 0); if (a != null) c += Math.abs(norm(e.ang + (g < 0 ? PI : 0) - a)) / PI * 26 * peso; else if (g < 0) c += .1; if (c < mc) { mc = c; m = { e: i, g, s: g > 0 ? s : e.len - s, r: e.r, c } } } });
     return m && posDe(m) }
   function posDe(c) { const e = G.ed[c.e], A = G.nos[c.g > 0 ? e.a : e.b]; c.a = norm(e.ang + (c.g < 0 ? PI : 0)); c.x = A.x + Math.cos(c.a) * c.s; c.z = A.z + Math.sin(c.a) * c.s; return c }
   function saidas(n, vem, a) { return G.nos[n].e.filter(i => i !== vem).map(i => { const e = G.ed[i], g = e.a === n ? 1 : -1, o = norm(e.ang + (g < 0 ? PI : 0)); return { e: i, g, a: o, rel: norm(o - a), pode: !e.o || e.o === g, c: e.r.c } }) }
-  function avanca(c, d, escolhe) { // anda pela rua; na esquina segue reto (ou o que "escolhe" mandar) e espera o GPS para virar
-    c.s += d; for (let k = 0; k < 12; k++) { const e = G.ed[c.e]; if (c.s <= e.len) break; const n = c.g > 0 ? e.b : e.a, l = saidas(n, c.e, c.a).filter(o => o.pode); const o = escolhe ? escolhe(l) : l.filter(o => Math.abs(o.rel) < .8).sort((p, q) => Math.abs(p.rel) - Math.abs(q.rel))[0]; if (!o) { if (escolhe) { c.s -= e.len; c.g = -c.g; c.a = norm(c.a + PI); continue } c.s = e.len; break } c.s -= e.len; c.e = o.e; c.g = o.g; c.r = G.ed[o.e].r; c.a = o.a } return posDe(c) }
   function nomeEm(x, z, a) { let m = '', md = 4.5; for (const n of G.nm) for (let i = 0; i + 3 < n.p.length; i += 2) { const dx = n.p[i + 2] - n.p[i], dz = n.p[i + 3] - n.p[i + 1], l = Math.hypot(dx, dz); if (!l) continue; const s = Math.max(0, Math.min(l, ((x - n.p[i]) * dx + (z - n.p[i + 1]) * dz) / l)), d = Math.hypot(x - n.p[i] - dx / l * s, z - n.p[i + 1] - dz / l * s); if (d < md && Math.abs(Math.sin(Math.atan2(dz, dx) - a)) < .45) { md = d; m = n.nome } } return m }
   function esquina() { // proxima esquina na frente: o que da para fazer em cada lado
     if (!alvo || alvo.e < 0) return null; let e = G.ed[alvo.e], g = alvo.g, d = e.len - alvo.s, a = alvo.a, i = alvo.e;
@@ -163,40 +161,133 @@ export function criaRua(cena, avisa) {
   function pintaSetas(p) { const P = [], t = []; if (p) for (const s of [p.esq, p.reto, p.dir]) if (s && s.pode) { const cx = Math.cos(s.a), cz = Math.sin(s.a), r = p.no.l + 1.2, at = (u, v) => P.push(p.no.x + cx * u - cz * v, 0, p.no.z + cz * u + cx * v); at(r, .22); at(r + 2.6, .22); at(r + 2.6, -.22); at(r, .22); at(r + 2.6, -.22); at(r, -.22); at(r + 2.4, .85); at(r + 4.2, 0); at(r + 2.4, -.85); for (let i = 0; i < 9; i++) t.push(0) } poeGeo(seta, P, t) }
 
   function posto(lat, lon, ang) { const [x, z] = paraXZ(lat, lon); pos.x = x; pos.z = z; if (ang != null) pos.a = ang; pos.ok = true }
-  function origem(lat, lon) { O = tileDe(lat, lon); mpt = VOLTA / N2 * Math.cos(lat * PI / 180); G = null; alvo = null; centro = null; obra = null; tiles.clear(); mundo.visible = false; reta.visible = true }
+  function origem(lat, lon) { O = tileDe(lat, lon); mpt = VOLTA / N2 * Math.cos(lat * PI / 180); G = null; alvo = null; R = null; P = null; H = null; centro = null; obra = null; tiles.clear(); mundo.visible = false; reta.visible = true }
+
+  // ============================================================ o movimento do carro
+  // R: a rota, pedacos de rua em sequencia (de onde veio, onde esta, para onde deve ir). R.s: onde o carro de verdade deve estar.
+  // P: a mesma rota ja com as esquinas arredondadas e na faixa certa. O carro desenhado (pos) dirige sobre P como um carro:
+  // roda da frente esterca, eixo de tras vai atras, nunca anda de lado nem gira parado.
+  // H: para onde a frente do carro aponta, pelo sensor de giro do tablet (null = tablet sem sensor).
+  const PS = .35, EX = 1.2, KM = .62, lim = (v, a, b) => Math.max(a, Math.min(b, v));
+  let aGps = 0, R = null, P = null, H = null, wg = 0, vies = 0, sinal = 1, sd = 0, vd = 0, kv = 0, tDec = 0, tDesv = 0, tCurva = 0, tPar = 0, nTroca = 0, nH = 0, conf = -1e9, ultC = null, Yg = 0, tGiro = -1e9, giroBom = true, bom = 0, ruim = 0, rumos = [], sentido = false, puxou = 0, qG = 1, vO = null, viO = 0;
+  const loDe = r => r.o ? 0 : r.c === 4 ? .5 : LARG[r.c] / 4;
+  function peca(i, g, S) { const e = G.ed[i], A = G.nos[g > 0 ? e.a : e.b], B = G.nos[g > 0 ? e.b : e.a]; return { e: i, g, r: e.r, a: norm(e.ang + (g < 0 ? PI : 0)), len: e.len, S, x: A.x, z: A.z, X: B.x, Z: B.z, n: g > 0 ? e.b : e.a, lo: loDe(e.r) } }
+  const solta = (x, z, a, len, S, r) => ({ e: -1, g: 1, r: r || { c: 3, o: 1 }, a, len, S, x, z, X: x + Math.cos(a) * len, Z: z + Math.sin(a) * len, n: -1, lo: r ? loDe(r) : 0 });
+  const rotaDe = c => { const p = peca(c.e, c.g, 0); return { s: c.s, l: [solta(p.x - Math.cos(p.a) * 12, p.z - Math.sin(p.a) * 12, p.a, 12, -12, p.r), p] } };
+  const rotaLivre = (x, z, a) => ({ s: 0, l: [solta(x - Math.cos(a) * 14, z - Math.sin(a) * 14, a, 74, -14)] });
+  function estica(R, escolhe) { // completa a rota para a frente: segue reto, ou a unica saida que existir
+    let m = false; const f = R.l[R.l.length - 1]; if (f.S + f.len - R.s < 40) for (let k = 0; k < 90; k++) { const u = R.l[R.l.length - 1]; if (u.e < 0 || u.S + u.len - R.s > 58) break;
+      let l = saidas(u.n, u.e, u.a).filter(o => o.pode && Math.abs(o.rel) < 2.8); const p = l.filter(o => o.c < 4 || u.r.c === 4); if (p.length) l = p;
+      const nota = o => Math.abs(o.rel) + (G.ed[o.e].r === u.r ? 0 : .12) + Math.abs(o.c - u.r.c) * .06, o = escolhe ? escolhe(l) : l.length === 1 ? l[0] : l.filter(o => Math.abs(o.rel) < .8).sort((p, q) => nota(p) - nota(q))[0];
+      if (!o) break; R.l.push(peca(o.e, o.g, u.S + u.len)); m = true }
+    while (R.l.length > 2 && R.l[0].S + R.l[0].len < R.s - 26) { R.l.shift(); m = true } return m }
+  const media = (v, m) => { const n = v.length, s = new Float64Array(n + 1), o = new Float64Array(n); for (let i = 0; i < n; i++) s[i + 1] = s[i] + v[i]; for (let i = 0; i < n; i++) { const k = Math.min(m, i, n - 1 - i); o[i] = (s[i + k + 1] - s[i - k]) / (2 * k + 1) } return o };
+  function traca(R) { // a media das posicoes ao longo da rua vira uma curva suave em cada esquina
+    const l = R.l, s0 = l[0].S, f = l[l.length - 1], n = Math.max(2, Math.floor((f.S + f.len - s0) / PS) + 1); let x = new Float64Array(n), z = new Float64Array(n), lo = new Float64Array(n);
+    for (let i = 0, k = 0; i < n; i++) { const s = s0 + i * PS; while (k < l.length - 1 && s > l[k].S + l[k].len) k++; const u = l[k], d = s - u.S; x[i] = u.x + Math.cos(u.a) * d; z[i] = u.z + Math.sin(u.a) * d; lo[i] = u.lo }
+    x = media(media(x, 12), 4); z = media(media(z, 12), 4); const A = new Float64Array(n), C = new Float64Array(n), dir = () => { for (let i = 0; i < n; i++) { const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1); A[i] = Math.atan2(z[b] - z[a], x[b] - x[a]) } for (let i = 0; i < n; i++) { const a = Math.max(0, i - 2), b = Math.min(n - 1, i + 2); C[i] = norm(A[b] - A[a]) / Math.max(.2, Math.hypot(x[b] - x[a], z[b] - z[a])) } };
+    dir(); lo = media(lo, 16); for (let i = 0; i < n; i++) lo[i] *= 1 - lim(C[i] * 1.8, 0, .55); lo = media(lo, 6); for (let i = 0; i < n; i++) { x[i] -= Math.sin(A[i]) * lo[i]; z[i] += Math.cos(A[i]) * lo[i] } dir();
+    return { s0, n, x, z, A, C, fim: s0 + (n - 1) * PS } }
+  function ponto(P, s) { const f = lim((s - P.s0) / PS, 0, P.n - 1.001), i = Math.floor(f), k = f - i; return { x: P.x[i] + (P.x[i + 1] - P.x[i]) * k, z: P.z[i] + (P.z[i + 1] - P.z[i]) * k, a: norm(P.A[i] + norm(P.A[i + 1] - P.A[i]) * k), c: P.C[i] } }
+  function corpo(P, s) { const a = ponto(P, s - EX), b = ponto(P, s + EX); return Math.atan2(b.z - a.z, b.x - a.x) } // direcao da lataria com os dois eixos na curva
+  const pedaco = (R, s) => { const l = R.l; let k = 0; while (k < l.length - 1 && s > l[k].S + l[k].len) k++; return k };
+  function refaz(R) { // o desenho das ruas foi refeito: acha os mesmos pedacos na lista nova
+    const h = new Map(), ch = (x, z) => Math.round(x * 20) + ',' + Math.round(z * 20); G.ed.forEach((e, i) => { const A = G.nos[e.a], B = G.nos[e.b]; h.set(ch((A.x + B.x) / 2, (A.z + B.z) / 2), i) });
+    const at = pedaco(R, R.s); let corta = R.l.length; R.l.forEach((u, k) => { if (u.e < 0) return; const i = h.get(ch((u.x + u.X) / 2, (u.z + u.Z) / 2)); if (i == null) { u.e = -1; if (k >= at) corta = Math.min(corta, k); return } const e = G.ed[i], A = G.nos[e.a]; u.e = i; u.r = e.r; u.g = Math.hypot(A.x - u.x, A.z - u.z) < Math.hypot(A.x - u.X, A.z - u.Z) ? 1 : -1; u.n = u.g > 0 ? e.b : e.a });
+    if (corta <= at) { const u = R.l[at], d = R.s - u.S, c = casa(u.x + Math.cos(u.a) * d, u.z + Math.sin(u.a) * d, u.a, 1); if (c) { const q = rotaDe(c); R.l = q.l; R.s = q.s } } else R.l.length = corta;
+    if (R === sim?.R) { estica(R, sorteia); sim.P = traca(R) } else { estica(R); P = traca(R); acha(1) } }
+  function acha(novo) { let m = 1e9, b = sd; for (let i = 0; i < P.n; i += 2) { const s = P.s0 + i * PS, c = Math.hypot(P.x[i] - pos.x, P.z[i] - pos.z) + Math.abs(norm(P.A[i] - pos.a)) * 1.2 + (novo ? 0 : Math.abs(s - sd) * .05); if (c < m) { m = c; b = s } } sd = b; return m }
+  function poeRota(r, junto) { R = r; estica(R); P = traca(R); acha(1); if (junto) encosta() }
+  function encosta() { const q = ponto(P, R.s); pos.x = q.x; pos.z = q.z; pos.a = corpo(P, R.s); sd = R.s; vd = andou * K; kv = 0 }
+
+  const fimR = () => { const f = R.l[R.l.length - 1]; return f.S + f.len };
+  function decide(Hp, sc, tras, frente) { // a frente do carro esta virando: qual saida combina melhor?
+    let mc = 1e9, m = null; const pd = .045 / lim(.35 + (performance.now() - tCurva) / 20000, .35, 1), acaba = fimR() - sc < 3 && R.l[R.l.length - 1].e >= 0; for (let s = sc - 3; s <= sc + 9; s += 1) mc = Math.min(mc, Math.abs(norm(Hp - ponto(P, s).a)) + Math.abs(s - sc) * .02); mc -= .2; if (acaba) mc = Math.max(mc, 1.2); else if (mc < .25) return null;
+    R.l.forEach((u, k) => { const S1 = u.S + u.len; if (u.e < 0 || S1 < sc - tras || S1 > sc + frente) return; const pr = R.l[k + 1];
+      for (const o of saidas(u.n, u.e, u.a)) { if (pr && o.e === pr.e || Math.abs(o.rel) > 2.75) continue; const c = Math.abs(norm(Hp - o.a)) + Math.abs(S1 - sc) * pd + (o.pode ? 0 : .4) + (o.c === 4 && u.r.c !== 4 ? .3 : 0); if (c < mc) { mc = c; m = { k, o, S1 } } } });
+    const u = R.l[pedaco(R, sc)]; if (u.e >= 0 && Math.abs(norm(Hp - u.a - PI)) + .35 < mc) m = { volta: u, s: lim(sc - u.S, 0, u.len) }; return m }
+  function sincro(h, s0, raio, pd = .012, w = 0) { let m = 1e9, b = null; for (let s = s0 - raio; s <= s0 + raio; s += .35) { const c = Math.abs(norm(corpo(P, s) - h)) + Math.abs(s - s0) * pd + (ponto(P, s).c * w < 0 ? .3 : 0); if (c < m) { m = c; b = s } } return b != null && Math.abs(norm(corpo(P, b) - h)) < .14 && Math.abs(ponto(P, b).c) > .05 ? b : null }
+  function vira(m, h) { tDesv = tCurva = performance.now(); tDec = tCurva + 450; nTroca = puxou = 0;
+    if (m.volta) { const r = rotaDe({ e: m.volta.e, g: -m.volta.g, s: m.volta.len - m.s }); poeRota(r); return }
+    R.l.length = m.k + 1; R.l.push(peca(m.o.e, m.o.g, m.S1)); R.s = lim(R.s, m.S1 - 6, m.S1 + 6); estica(R); P = traca(R); const s = sincro(h, m.S1, 7); if (s != null) R.s = s; acha() }
+  function liga(c) { // caminho curto da rota atual ate a rua que o GPS mostra
+    let m = null, mc = 1e9; const anda = (n, vem, a, L, cam, k, c0) => { if (cam.length > 5 || L > 40) return; for (const o of saidas(n, vem, a)) { if (Math.abs(o.rel) > 2.8) continue; const t = [...cam, o], q = c0 + L * .5 + (o.pode ? 0 : 6) + t.length; if (o.e === c.e && o.g === c.g) { if (q < mc) { mc = q; m = { k, t } } } else anda(G.ed[o.e].a === n ? G.ed[o.e].b : G.ed[o.e].a, o.e, o.a, L + G.ed[o.e].len, t, k, c0 + (o.pode ? 0 : 6)) } };
+    R.l.forEach((u, k) => { const S1 = u.S + u.len; if (u.e >= 0 && S1 > R.s - 45 && S1 < R.s + 16) anda(u.n, u.e, u.a, 0, [], k, Math.abs(S1 - R.s) * .3) }); if (!m) return false;
+    R.l.length = m.k + 1; for (const o of m.t) { const u = R.l[R.l.length - 1]; R.l.push(peca(o.e, o.g, u.S + u.len)) } R.s = R.l[R.l.length - 1].S + c.s; return true }
+  function naRota(x, z, a) { let m = null; for (const u of R.l) { if (u.S > R.s + 30 || u.S + u.len < R.s - 26) continue; const cx = Math.cos(u.a), cz = Math.sin(u.a), s = lim((x - u.x) * cx + (z - u.z) * cz, 0, u.len), d = Math.hypot(x - u.x - cx * s, z - u.z - cz * s), c = d + (a == null ? 0 : Math.abs(norm(u.a - a)) / PI * 26); if (!m || c < m.c) m = { c, d, S: u.S + s, a: u.a } } return m || { c: 99, d: 99, S: R.s, a: pos.a } }
+
+  function gira(w, dt, q = 1) { qG = q; // sensor de giro do tablet: w em rad/s, positivo = virando para a direita
+    const t = performance.now(); tGiro = t; if (andou < .15) { if (t - tPar > 700 && Math.abs(w) < .2) vies += (w - vies) * Math.min(1, dt / 1.2); wg *= .8; return } tPar = t;
+    w = (w - vies) * sinal; wg += (w - wg) * Math.min(1, dt / (q < 1 ? .1 : .05)); Yg += w * dt; if (H != null) H = norm(H + w * dt) }
+  function confere(a, t) { // o GPS concorda com o sensor de giro? Se nao, inverte o sinal ou deixa de usar
+    rumos.push([t, a, Yg]); while (rumos.length && t - rumos[0][0] > 7000) rumos.shift(); if (rumos.length < 5) return; let dg = 0; for (let i = 1; i < rumos.length; i++) dg += norm(rumos[i][1] - rumos[i - 1][1]); const dy = Yg - rumos[0][2]; if (Math.abs(dg) < 1.1 || Math.abs(wg) > .12) return;
+    const q = dy / dg; rumos = []; if (q > .5 && q < 1.7) { bom++; ruim = 0 } else if (++ruim >= (q < -.6 && q > -1.5 ? 1 : 2)) { if (q < -.5 && q > -1.7) sinal = -sinal; else if (bom < 3) giroBom = false; ruim = 0; bom = 0; H = null } }
+  function velo(v) { const t = performance.now(); if (vO && t - vO.t < 1500 && t > vO.t) viO = lim((v - vO.v) / (t - vO.t) * 1000, -4.5, 3.5) * .7 + viO * .3; else viO = 0; vO = { v, t } }
+
   function fix(p) { // chegou posicao do GPS: {lat, lon, vel (m/s), rumo (graus), acc, t}
-    if (p.acc > 80) return; tFix = performance.now(); if (!O) { origem(p.lat, p.lon) } let [x, z] = paraXZ(p.lat, p.lon); if (Math.hypot(x, z) > 8000) { origem(p.lat, p.lon); [x, z] = [0, 0]; pos.ok = false }
-    const v = p.vel ?? 0; vGps = v; let a = p.rumo != null && !isNaN(p.rumo) && v > 1.2 ? p.rumo * PI / 180 - PI / 2 : null; if (a == null && gps && Math.hypot(x - gps.x, z - gps.z) > 4) a = Math.atan2(z - gps.z, x - gps.x);
+    if (p.acc > 80) return; const t = performance.now(), dtf = lim((t - tFix) / 1000, .3, 5); tFix = t; if (!O) origem(p.lat, p.lon); let [x, z] = paraXZ(p.lat, p.lon); if (Math.hypot(x, z) > 8000) { origem(p.lat, p.lon); [x, z] = [0, 0]; pos.ok = false }
+    { const n = p.vel ?? 0; aGps = dtf < 2.5 ? lim((n - vGps) / dtf, -3, 2) * .7 : 0; vGps = n } const v = vO && t - vO.t < 3000 ? andou : vGps; let a = p.rumo != null && !isNaN(p.rumo) && vGps > 1.2 ? p.rumo * PI / 180 - PI / 2 : null; if (a == null && gps && Math.hypot(x - gps.x, z - gps.z) > 4) a = Math.atan2(z - gps.z, x - gps.x); if (a != null) a = norm(a);
     if (a != null || !gps) gps = { x, z, a: a ?? (gps ? gps.a : null) };
-    if (!pos.ok) { posto(p.lat, p.lon, a ?? pos.a) } pos.lat = p.lat; pos.lon = p.lon;
-    const parado = andou < .3 && alvo && alvo.e >= 0 && Math.hypot(alvo.x - x, alvo.z - z) < 9; if (parado) return;
-    const c = casa(x, z, a ?? (gps ? gps.a : null), a != null ? 1 : .5); const idade = Math.min(2.5, Math.max(0, (Date.now() - (p.t || Date.now())) / 1000));
-    if (c) { alvo = c; if (idade > 0) avanca(alvo, andou * K * idade); solto = null } else { solto = { x, z, a: a ?? pos.a }; alvo = null }
-    const q = alvo || solto; if (Math.hypot(q.x - pos.x, q.z - pos.z) > 45) { pos.x = q.x; pos.z = q.z; pos.a = q.a }
-    if (!sim && Date.now() - salvo > 8000) { salvo = Date.now(); try { localStorage.setItem('kwid_ult', JSON.stringify([p.lat, p.lon, pos.a])) } catch (e) {} } }
-  let lat_ = 0, est = '';
+    if (!pos.ok) posto(p.lat, p.lon, a ?? pos.a); pos.lat = p.lat; pos.lon = p.lon;
+    if (!sim && Date.now() - salvo > 8000) { salvo = Date.now(); try { localStorage.setItem('kwid_ult', JSON.stringify([p.lat, p.lon, pos.a])) } catch (e) {} }
+    if (!G) return; if (andou < .3 && R && alvo && Math.hypot(alvo.x - x, alvo.z - z) < 9) return;
+    const idade = lim((Date.now() - (p.t || Date.now())) / 1000, 0, 2.5) + .25, mov = v * K * idade, c = casa(x, z, a ?? gps.a ?? (pos.lembra ? pos.a : null), a != null ? 1 : .5);
+    const w = a != null && ultC && t - ultC.t < 2500 ? lim(norm(a - ultC.a) / dtf, -1, 1) : 0; if (a != null) ultC = { a, t }; if (a != null && v > 3 && t - tGiro < 500) confere(a, t);
+    if (!R || R.l[0].e < 0 && R.l.length === 1) { // ainda fora do mapa
+      if (c) { const novo = !R; poeRota(rotaDe(c)); R.s += mov; if (novo || Math.hypot(alvo ? alvo.x - pos.x : 0, alvo ? alvo.z - pos.z : 0) > 45) encosta() } else if (a != null || !R) { const novo = !R; poeRota(rotaLivre(x, z, a ?? pos.a)); R.s = mov; if (novo) encosta() } return }
+    if (!sentido && a != null) { sentido = true; const q = naRota(x, z, a); if (c && Math.abs(norm(a - q.a)) > 1.2) { H = null; poeRota(rotaDe(c)); R.s += mov; encosta(); return } } // primeira vez andando: agora se sabe para que lado o carro aponta
+    const q = naRota(x, z, a), gir = H != null; if (gir && a != null && v > 2) { // o rumo do GPS segura o erro que o sensor vai juntando
+      const e = norm(a + (qG < 1 ? lim(wg, -.6, .6) : wg) * idade - H); if (Math.abs(e) > (qG < 1 ? .8 : .6)) { if (++nH > (qG < 1 ? 1 : 2) && (qG < 1 || Math.abs(wg) < .1)) { H = norm(H + e); nH = 0 } } else { nH = 0; if (qG < 1) H = norm(H + e * .3) } }
+    if (!gir && a != null && v > .8 && v < 15) { const Hp = a + w * Math.min(1.1, idade + .6); if (Math.abs(norm(Hp - ponto(P, q.S).a)) > .4) { const m = decide(Hp, q.S + mov * .5, 7, 9); if (m) { vira(m, norm(a + w * idade)); return } } }
+    const acaba = fimR() - R.s < 1; if (c && c.c + (acaba ? .5 : 3.5) < q.c) { const nec = acaba ? 1 : gir && qG === 1 && t - tCurva > 1500 ? (q.d > 9 ? 2 : 3) : a != null && Math.abs(norm(a - q.a)) > .6 ? 1 : 2; if (++nTroca >= nec) { nTroca = 0; if (liga(c)) { R.s += mov; estica(R); P = traca(R); acha() } else { poeRota(rotaDe(c)); R.s += mov } if (H != null && a != null && Math.abs(wg) < .1 && Math.abs(norm(H - a)) > .5) H = a; if (Math.hypot(ponto(P, R.s).x - pos.x, ponto(P, R.s).z - pos.z) > 40) encosta() } return }
+    nTroca = 0; if (!c && q.d > 17) { poeRota(rotaLivre(x, z, a ?? pos.a)); R.s = mov; return }
+    if (q.d < 14) { if (a == null || Math.abs(norm(a - q.a)) < .5) conf = q.S; const e = q.S + mov - R.s; R.s += e * (t - tCurva < 2500 && gir ? .08 : Math.abs(e) > 7 ? .5 : vO ? .22 : .75) } }
+
+  function pensa(dt, v, t) { // com o sensor de giro: percebe a curva quando ela comeca
+    if (v < .6) return; const A = corpo(P, R.s), dev = norm(H - A), cur = Math.max(Math.abs(ponto(P, R.s - 2.5).c), Math.abs(ponto(P, R.s).c), Math.abs(ponto(P, R.s + 2.5).c));
+    if (Math.abs(wg) < (qG < 1 ? .15 : .07) && cur < .03 && Math.abs(dev) < .45) H = norm(H - dev * Math.min(1, dt * (qG < 1 ? 1.4 : .7)));
+    if (Math.abs(dev) < .3) tDesv = t; else if (t - tDesv > 3500 && Math.abs(wg) < .1) { H = ultC && t - ultC.t < 1600 && v > 2.5 ? ultC.a : A; tDesv = t }
+    const Hp = H + wg * .9; if (t > tDec && (Math.abs(norm(Hp - A)) > (qG < 1 ? .65 : .55) || fimR() - R.s < 1 && Math.abs(norm(Hp - A)) > .2)) { const m = decide(Hp, R.s, 9, 11); if (m) { vira(m, H); return } }
+    if (cur > .05 && Math.abs(wg) > .12) { const s = sincro(H, R.s, 3.5, .035, wg); if (s != null) { const e = lim((s - R.s) * Math.min(1, dt * 6), -3.5 - puxou, 3.5 - puxou); puxou += e; R.s += e; tCurva = t } } else if (Math.abs(wg) < .06) puxou = 0; // dentro da curva: a posicao acompanha o quanto o carro ja virou
+  }
+
+  function segue(dt, u) { // dirige o carro desenhado sobre a curva
+    for (let k = 0; k < 2; k++) { const q = ponto(P, sd); sd = lim(sd + lim((pos.x - q.x) * Math.cos(q.a) + (pos.z - q.z) * Math.sin(q.a), -1.5, 1.5), P.s0, P.fim) }
+    const falta = R.s - sd, q = ponto(P, sd), fora = Math.hypot(pos.x - q.x, pos.z - q.z); if (fora > 26 || Math.abs(falta) > 42) { encosta(); return true }
+    const quer = u < .08 ? (falta > .6 ? Math.min(1.2, falta * .7) : 0) : u + lim(falta * 1.3, -.55 * u, (H == null ? 1.4 : .75) * u + Math.min(1.5, Math.max(0, falta) * .5)); vd += (Math.min(quer, Math.max(u, (H == null ? 2 : 1.6) / Math.max(.05, Math.abs(kv)))) - vd) * (1 - Math.exp(-dt * 7)); if (vd < .02) { vd = 0; return false }
+    const c = Math.cos(pos.a), s = Math.sin(pos.a), tx = pos.x - c * EX, tz = pos.z - s * EX, f = ponto(P, sd + 1.3 + Math.min(2.6, vd * .3)), al = norm(Math.atan2(f.z - tz, f.x - tx) - pos.a), D = Math.hypot(f.x - tx, f.z - tz) || 1; let k = Math.abs(al) > 1.5 ? Math.sign(al) * KM : 2 * Math.sin(al) / D;
+    if (H != null) { const f = qG < 1 ? .1 : 0, m = Math.max(lim((Math.abs(norm(H - corpo(P, R.s))) - .05 - f) / .15, 0, qG), lim((Math.abs(wg) - .08 - f) / .12, 0, .65 * qG)); k = k * (1 - m) + m * (wg + 3 * norm(H - pos.a)) / Math.max(vd, .5) }
+    k = lim(k, -KM, KM); kv += lim((k - kv) * (1 - Math.exp(-dt * 14)), -dt * 2.4, dt * 2.4); const da = kv * vd * dt, a = pos.a + da / 2; pos.a = norm(pos.a + da); pos.x = tx + Math.cos(a) * vd * dt + Math.cos(pos.a) * EX; pos.z = tz + Math.sin(a) * vd * dt + Math.sin(pos.a) * EX;
+    if (fora > 1.5) { const e = Math.min(fora, vd * dt * .16) / fora; pos.x += (q.x - pos.x) * e; pos.z += (q.z - pos.z) * e } return true }
+
   function anda(dt, vms, dia, cam) { // um quadro. Devolve se algo mudou.
-    let mudou = false; andou = vms; const t = performance.now(), tm = dia ? 'dia' : 'noite';
+    let mudou = false; const t = performance.now(), tm = dia ? 'dia' : 'noite';
+    if (vO && t - vO.t < 1500 && vms > .05 && vO.v > .1) vms = Math.max(0, vO.v + viO * Math.min(.7, (t - vO.t) / 1000 + .12)); if (sim) { simula(dt, /[?&](re|plug)=1/.test(location.search) ? 0 : 11 + 4 * Math.sin(t / 9000)); vms = sim.v } andou = vms;
     if (tm !== tema) { tema = tm; const c = COR[tm]; const po = (m, l) => l.forEach((x, i) => m.material.uniforms.P.value[i].set(x)); po(chao, [c.chao]); po(area, c.area); for (const m of [borda, rB]) po(m, c.borda); for (const m of [rua, rR]) po(m, c.rua); for (const m of [marca, rM]) po(m, c.marca); po(seta, [dia ? 0x06806b : 0x3fe0bd]); pred.material.uniforms.A.value.set(c.pred[0]); pred.material.uniforms.B.value.set(c.pred[1]); pred.material.uniforms.s.value = dia ? .42 : 1; mudou = true }
-    if (sim) simula(dt);
     if (O && pos.ok) { garante(pos.x, pos.z); if ((fila || !centro || Math.hypot(pos.x - centro[0], pos.z - centro[1]) > 42) && [...tiles.values()].some(Boolean)) { if (!obra) { fila = false; centro = [pos.x, pos.z]; obra = constroi(pos.x, pos.z) } }
-      if (obra) { const lim = performance.now() + (G ? 5 : 40); let f; do f = obra.next().done; while (!f && performance.now() < lim); if (f) { obra = null; mudou = true } if (f && !alvo && gps) { const c = casa(pos.x, pos.z, gps.a ?? pos.a, .6); if (c) { alvo = c; pos.a = gps.a == null ? c.a : pos.a } } } }
+      if (obra) { const lim = performance.now() + (G ? 5 : 40); let f; do f = obra.next().done; while (!f && performance.now() < lim); if (f) { obra = null; mudou = true } if (f && !R) { const c = casa(pos.x, pos.z, gps && gps.a != null ? gps.a : pos.a, .6); if (c) { poeRota(rotaDe(c)); encosta() } } } }
     if (!mundo.visible) { reta.position.x = ((reta.position.x - vms * K * 1.6 * dt) % 6); mudou = mudou || vms > .2 }
-    else { let u = vms * K * dt; if (alvo && alvo.e >= 0) { const ax = alvo.x, az = alvo.z; avanca(alvo, u); u = Math.min(u, Math.hypot(alvo.x - ax, alvo.z - az)) } else if (solto) { solto.x += Math.cos(solto.a) * u; solto.z += Math.sin(solto.a) * u }
-      const q = alvo || solto; if (q) { const f = 1 - Math.exp(-dt * 2.2), da = norm(q.a - pos.a), g = 1 - Math.exp(-dt * 2.8), px = pos.x, pz = pos.z; pos.x += Math.cos(q.a) * u; pos.z += Math.sin(q.a) * u; pos.x += (q.x - pos.x) * f; pos.z += (q.z - pos.z) * f; pos.a = norm(pos.a + da * g); taxa = da * g / Math.max(dt, .001);
-        const lo = alvo && alvo.r && !alvo.r.o ? (alvo.r.c === 4 ? .5 : LARG[alvo.r.c] / 4) : 0; lat_ += (lo - lat_) * f; if (Math.abs(pos.x - px) + Math.abs(pos.z - pz) > .0015 || Math.abs(da) > .003) mudou = true }
-      const c = Math.cos(pos.a), s = Math.sin(pos.a); mundo.rotation.y = pos.a; mundo.position.set(-(pos.x * c + pos.z * s), 0, -(-pos.x * s + pos.z * c) - lat_);
+    else { if (R) { const u = vms * K, temGiro = giroBom && t - tGiro < 500; let d = u * dt;
+        if (!temGiro) { H = null; if (u < 3.4 && u > .1) { const k = pedaco(R, R.s), b = k && R.l[k - 1]; if (b && b.e >= 0 && R.s - R.l[k].S < 4 && conf < R.l[k].S && (b.dv ??= saidas(b.n, b.e, b.a).some(o => o.pode && o.c < 4 && Math.abs(o.rel) > .6 && Math.abs(o.rel) < 2.4))) d *= .6 } } // sem sensor e devagar na esquina: espera o GPS dizer se virou
+        else if (H == null && sentido && vms > 2 && Math.abs(wg) < .06 && Math.abs(ponto(P, R.s).c) < .03) { H = corpo(P, R.s); tDesv = t }
+        const f = R.l[R.l.length - 1]; R.s = Math.min(R.s + d, f.S + f.len); if (estica(R)) P = traca(R); if (H != null) pensa(dt, vms, t); if (segue(dt, u)) mudou = true;
+        { const b = R.l[pedaco(R, R.s)], s = R.s - b.S; alvo = { e: b.e, g: b.g, s, r: b.r, a: b.a, x: b.x + Math.cos(b.a) * s, z: b.z + Math.sin(b.a) * s } } }
+      const c = Math.cos(pos.a), s = Math.sin(pos.a); mundo.rotation.y = pos.a; mundo.position.set(-(pos.x * c + pos.z * s), 0, -(-pos.x * s + pos.z * c));
       if (t > tProx || (prox && alvo && prox.d < 2)) { tProx = t + 350; const p = esquina(), n0 = prox && prox.n; prox = p; if ((p && p.n) !== n0) { pintaSetas(p); mudou = true } if (alvo && alvo.e >= 0) nomeAt = nomeEm(alvo.x, alvo.z, alvo.a) || nomeAt; else nomeAt = '' } }
     pred.material.uniforms.cam.value.copy(cam.position);
     const e = mundo.visible ? (!sim && t - tFix > 20000 ? 'perdido' : 'ok') : !O ? 'gps' : status === 'internet' ? 'internet' : status === 'vazio' ? 'vazio' : 'carregando';
-    avisa({ estado: e, rua: mundo.visible ? nomeAt : '', prox: prox && { m: prox.d / K, no: prox.no, esq: prox.esq, reto: prox.reto, dir: prox.dir } });
+    avisa({ estado: e, rua: mundo.visible ? nomeAt : '', giro: t - tGiro < 1500 && giroBom, prox: prox && { m: prox.d / K, no: prox.no, esq: prox.esq, reto: prox.reto, dir: prox.dir } });
     return mudou }
-  // ---- demonstracao: um motorista de mentira anda pelas ruas de verdade e gera pontos de GPS com erro
-  function simula(dt) { if (!G) { if (!O) fix({ lat: sim.la, lon: sim.lo, vel: 0, t: Date.now() }); return }
-    if (!sim.c) { const c = casa(sim.x ?? pos.x, sim.z ?? pos.z, sim.a, 1) || casa(pos.x, pos.z, null, 0); if (!c) return; sim.c = { ...c } }
-    avanca(sim.c, andou * K * dt, l => { const v = l.filter(o => Math.abs(o.rel) < 2.6 && (o.c < 4)); if (!v.length) return l.sort((p, q) => Math.abs(p.rel) - Math.abs(q.rel))[0]; return Math.random() < .55 ? v.sort((p, q) => Math.abs(p.rel) - Math.abs(q.rel))[0] : v[Math.floor(Math.random() * v.length)] });
-    const c = sim.c; sim.x = c.x; sim.z = c.z; sim.a = c.a; sim.t += dt; if (sim.t < 1) return; sim.t = 0; const e = () => (Math.random() - .5) * 8 * K, X = O[0] + (c.x + e()) / K / mpt, Y = O[1] + (c.z + e()) / K / mpt;
-    fix({ lon: X / N2 * 360 - 180, lat: Math.atan(Math.sinh(PI * (1 - 2 * Y / N2))) * 180 / PI, vel: andou, rumo: ((c.a + PI / 2) * 180 / PI + 360) % 360, acc: 5, t: Date.now() }) }
-  try { const u = JSON.parse(localStorage.getItem('kwid_ult') || 'null'); if (u && !/[?&]sim=1/.test(location.search)) { origem(u[0], u[1]); posto(u[0], u[1], u[2]) } } catch (e) {}
-  return { fix, anda, curva: () => taxa, simula: (la, lo) => { if (!sim) { O = null; pos.ok = false; sim = { la, lo, t: 0 } } }, vel: () => performance.now() - tFix < 6000 ? vGps : 0, mundo, info: () => ({ O, mpt, status, nos: G && G.nos.length, ed: G && G.ed.length, pos: { ...pos }, sim: sim && [sim.x, sim.z, sim.a], alvo: alvo && [alvo.x, alvo.z, alvo.a], tri: [borda, rua, marca, area, pred].map(m => m.geometry.attributes.position ? m.geometry.attributes.position.count / 3 : 0) }) };
+
+  // ---- demonstracao: um motorista de mentira faz curvas de verdade e gera o GPS (com erro) e o sensor de giro
+  const sorteia = l => { const v = l.filter(o => Math.abs(o.rel) < 2.4 && o.c < 4); if (!v.length) return l.sort((p, q) => Math.abs(p.rel) - Math.abs(q.rel))[0]; return Math.random() < .45 ? v.sort((p, q) => Math.abs(p.rel) - Math.abs(q.rel))[0] : v[Math.floor(Math.random() * v.length)] };
+  function simula(dt, vq) { if (!G) { if (!O) fix({ lat: sim.la, lon: sim.lo, vel: 0, t: Date.now() }); return }
+    if (!sim.R) { const c = casa(pos.x, pos.z, null, 0); if (!c) return; sim.R = rotaDe(c) } const r = sim.R; if (estica(r, sorteia) || !sim.P) sim.P = traca(r); const f = r.l[r.l.length - 1], fim = f.S + f.len;
+    let m = Math.max(0, vq); for (let d = 0; d < 30; d += 1) { const k = Math.abs(ponto(sim.P, r.s + d).c), vc = k > .01 ? Math.sqrt(2.8 / (k * K)) : 99; m = Math.min(m, Math.sqrt(vc * vc + 2 * 2.2 * d / K)) } m = Math.min(m, Math.sqrt(4 + 4.4 * Math.max(0, fim - r.s) / K)); sim.v += lim(m - sim.v, -5 * dt, 2.4 * dt); r.s += sim.v * K * dt;
+    if (r.s >= fim - .2) { sim.R = rotaDe({ e: f.e, g: -f.g, s: .5 }); sim.P = null; sim.a = null; return }
+    const a = corpo(sim.P, r.s), q = ponto(sim.P, r.s); if (sim.a != null && !/semgiro/.test(location.search)) gira(norm(a - sim.a) / dt, dt); sim.x = q.x; sim.z = q.z; sim.a = a; sim.t += dt; if (sim.t < 1) return; sim.t = 0;
+    const e = () => (Math.random() - .5) * 7 * K, X = O[0] + (q.x + e()) / K / mpt, Y = O[1] + (q.z + e()) / K / mpt;
+    fix({ lon: X / N2 * 360 - 180, lat: Math.atan(Math.sinh(PI * (1 - 2 * Y / N2))) * 180 / PI, vel: sim.v, rumo: ((a + PI / 2) * 180 / PI + 360) % 360, acc: 5, t: Date.now() }) }
+  try { const u = JSON.parse(localStorage.getItem('kwid_ult') || 'null'); if (u && !/[?&]sim=1/.test(location.search)) { origem(u[0], u[1]); posto(u[0], u[1], u[2]); pos.lembra = true } } catch (e) {}
+  return { fix, anda, gira, velo, movimento: () => ({ v: andou, w: vd ? kv * vd : 0, k: kv, ac: vO && performance.now() - vO.t < 1500 ? viO : 0 }), deuRe: () => { sentido = false; H = null }, velSim: () => sim ? sim.v : null, simula: (la, lo) => { if (!sim) { O = null; pos.ok = false; sim = { la, lo, t: 0, v: 0 } } }, vel: () => { const s = (performance.now() - tFix) / 1000; return s < 6 ? (vGps < .4 ? vGps : Math.max(0, vGps + aGps * Math.min(1.6, s + .5))) : 0 }, mundo, info: () => ({ O, mpt, status, nos: G && G.nos.length, ed: G && G.ed.length, pos: { ...pos }, sim: sim && [sim.x, sim.z, sim.a], alvo: alvo && [alvo.x, alvo.z, alvo.a], mov: R && { fim: fimR(), ar: P && corpo(P, R.s), s: R.s, sd, vd, kv, H, wg, vies, sinal, giroBom, fora: P && Math.hypot(pos.x - ponto(P, sd).x, pos.z - ponto(P, sd).z) }, tri: [borda, rua, marca, area, pred].map(m => m.geometry.attributes.position ? m.geometry.attributes.position.count / 3 : 0) }) };
 }
