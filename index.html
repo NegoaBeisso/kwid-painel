@@ -8,94 +8,113 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Kwid no tablet</title>
 <style>
-/* Multimidia de carro eletrico: trilho de icones a esquerda, barra de status em cima, paineis escuros.
-   Letra DIN do sistema (Bahnschrift no Windows, condensada no Android): nada baixado da internet. */
-:root{--bg:#06090d;--sup:#0e151c;--sup2:#141e28;--linha:#21303d;--txt:#eef4f8;--sub:#8a9bab;
-  --real:#3fe0bd;--uso:#ff8a4c;--regen:#3fb4ff;--ok:#5fdc94;--warn:#ffc53d;--bad:#ff6b6b;--brilho:rgba(63,224,189,.16)}
-[data-tema=dia]{--bg:#e4e9ee;--sup:#ffffff;--sup2:#f2f5f8;--linha:#d2dae1;--txt:#0b1620;--sub:#4b5b69;
-  --real:#08856f;--uso:#c2410c;--regen:#0369a1;--ok:#13713f;--warn:#8a5a00;--bad:#b91c1c;--brilho:rgba(8,133,111,.12)}
+/* Multimidia de carro eletrico (ideias de Tesla, Polestar e BYD): painel do motorista a esquerda com velocidade,
+   barra de potencia e o carro visto de cima com o fluxo de energia; mapa ao vivo a direita; dock de icones embaixo;
+   paineis de vidro escuro sobre fundo com brilho. Letra DIN do sistema: nada baixado da internet. */
+:root{--bg:#03060a;--vidro:rgba(16,25,36,.66);--vidro2:rgba(255,255,255,.045);--borda:rgba(255,255,255,.08);--linha:rgba(255,255,255,.1);
+  --txt:#f1f6fa;--sub:#8796a6;--real:#3fe0bd;--uso:#ff8a4c;--regen:#3fb4ff;--ok:#5fdc94;--warn:#ffc53d;--bad:#ff6b6b;
+  --brilho:rgba(63,224,189,.16);--carro1:#3a4b5d;--carro2:#141f2b;--vidroCarro:#07111b;--sombra:0 20px 50px rgba(0,0,0,.45)}
+[data-tema=dia]{--bg:#d9e0e7;--vidro:rgba(255,255,255,.74);--vidro2:rgba(0,0,0,.035);--borda:rgba(0,0,0,.07);--linha:rgba(0,0,0,.1);
+  --txt:#0b1620;--sub:#536476;--real:#06806b;--uso:#c2410c;--regen:#0369a1;--ok:#13713f;--warn:#8a5a00;--bad:#b91c1c;
+  --brilho:rgba(6,128,107,.12);--carro1:#ffffff;--carro2:#c9d3dc;--vidroCarro:#2b3a48;--sombra:0 14px 34px rgba(20,40,60,.14)}
 *{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}
-html,body{height:100%;background:var(--bg);color:var(--txt)}
+html,body{height:100%;color:var(--txt);background:var(--bg)}
 body{font-family:Bahnschrift,"DIN Alternate","Roboto Condensed",sans-serif-condensed,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;
-  display:grid;grid-template-columns:104px minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);height:100%;
-  -webkit-user-select:none;user-select:none;
+  background:radial-gradient(1100px 700px at 8% -12%,rgba(63,180,255,.16),transparent 62%),radial-gradient(900px 620px at 108% 112%,rgba(63,224,189,.12),transparent 60%),var(--bg);
+  display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;height:100%;-webkit-user-select:none;user-select:none;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 button:focus-visible{outline:3px solid var(--real);outline-offset:2px}
-
-/* trilho de icones */
-nav{grid-row:1/-1;display:flex;flex-direction:column;gap:6px;padding:16px 10px;background:var(--sup);border-right:1px solid var(--linha)}
-nav button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px 10px;border-radius:18px;font-size:15px;color:var(--sub);position:relative}
-nav button svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-nav button[aria-selected=true]{color:var(--real);background:var(--brilho);font-weight:600}
-nav button[aria-selected=true]:before{content:'';position:absolute;left:-10px;top:18px;bottom:18px;width:4px;border-radius:0 4px 4px 0;background:var(--real)}
-nav .marca{margin:auto 0 4px;text-align:center;font-size:13px;color:var(--sub);letter-spacing:.04em}
+.vidro,.bloco,.mside,.tira>div{background:var(--vidro);border:1px solid var(--borda);border-radius:28px;box-shadow:var(--sombra);
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 
 /* barra de status */
-header{display:flex;align-items:center;gap:10px;padding:12px 22px 8px}
-.pill{display:inline-flex;align-items:center;gap:9px;font-size:17px;color:var(--sub)}
-.dot{width:11px;height:11px;border-radius:50%;background:var(--sub)}
+header{display:flex;align-items:center;gap:10px;padding:12px 22px 6px}
+.marca{white-space:nowrap;font-weight:600;letter-spacing:.22em;font-size:15px;color:var(--sub)}
+.pill{display:inline-flex;align-items:center;gap:8px;font-size:16px;color:var(--sub);margin-left:10px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--sub)}
 .ok .dot{background:var(--ok);box-shadow:0 0 10px var(--ok)}.warn .dot{background:var(--warn)}.bad .dot{background:var(--bad)}
 .esp{flex:1}
-#hora{font-size:26px;font-weight:600;letter-spacing:.02em;margin-left:14px}
-header button,.bat{white-space:nowrap}
-.bat{display:inline-flex;align-items:center;gap:8px;font-size:19px;font-weight:600;padding:7px 14px;border-radius:999px;background:var(--sup);border:1px solid var(--linha)}
-.bat svg{width:30px;height:16px}.bat small{font-weight:400;color:var(--sub);font-size:16px}
-header button{padding:9px 14px;font-size:16px;color:var(--sub);border-radius:999px;background:var(--sup);border:1px solid var(--linha)}
-#alerta{display:none;margin:2px 22px 8px;padding:14px 18px;border-radius:14px;background:#a81e1e;color:#fff;font-size:20px;font-weight:600}
-header{grid-column:2;grid-row:1}#alerta{grid-column:2;grid-row:2}main{grid-column:2;grid-row:3;
-min-height:0;overflow-y:auto;padding:4px 22px 20px;transition:opacity .4s}
-main.velho{opacity:.45}
+#hora{font-size:24px;font-weight:600;letter-spacing:.03em}
+.bat{display:inline-flex;align-items:center;gap:8px;font-size:18px;font-weight:600;padding:6px 14px;border-radius:999px;background:var(--vidro);border:1px solid var(--borda);white-space:nowrap}
+.bat svg{width:30px;height:16px}.bat small{font-weight:400;color:var(--sub);font-size:15px}
+header button{padding:8px 14px;font-size:15px;color:var(--sub);border-radius:999px;background:var(--vidro);border:1px solid var(--borda);white-space:nowrap}
+#obd.ligado{background:var(--real)!important;color:#04110d!important;border-color:transparent!important;font-weight:600}
+#alerta{display:none;margin:2px 22px 8px;padding:14px 18px;border-radius:18px;background:#b4232a;color:#fff;font-size:20px;font-weight:600}
+main{min-height:0;overflow-y:auto;padding:6px 22px 10px;transition:opacity .4s}
+main.velho{opacity:.5}
 .tela{display:none;min-height:100%}
-h2{font-size:17px;font-weight:400;color:var(--sub)}
+h2{font-size:16px;font-weight:400;color:var(--sub)}
 .v{font-size:38px;font-weight:600;line-height:1.1}
 .v small,.un{font-size:.5em;color:var(--sub);font-weight:400;margin-left:5px}
-.exp{font-size:17px;color:var(--sub);line-height:1.35}
-.painel,.bloco{background:var(--sup);border:1px solid var(--linha);border-radius:22px;min-width:0}
+.exp{font-size:16px;color:var(--sub);line-height:1.35}
+
+/* dock */
+nav{justify-self:center;display:flex;gap:4px;margin:4px 0 12px;padding:6px;border-radius:26px;background:var(--vidro);border:1px solid var(--borda);box-shadow:var(--sombra);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+nav button{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:92px;padding:9px 10px 7px;border-radius:20px;font-size:14px;color:var(--sub);transition:background .2s,color .2s}
+nav button svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button[aria-selected=true]{color:var(--real);background:var(--brilho);font-weight:600}
 
 /* Dirigir */
-#t-dirigir.on{height:100%;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:14px}
-.heroi{padding:22px 26px 14px;display:flex;flex-direction:column;
-  background:radial-gradient(120% 90% at 0% 0%,var(--brilho),transparent 60%),var(--sup)}
-.num{font-size:clamp(96px,min(15vw,30vh),210px);font-weight:600;line-height:.86;letter-spacing:-.03em;margin:8px 0 10px -4px;color:var(--real)}
-.num small{font-size:.22em;font-weight:400;color:var(--sub);letter-spacing:0;margin-left:10px}
-#realexp{font-size:20px}
-.chip{display:none;align-self:flex-start;margin-top:12px;padding:7px 14px;border-radius:999px;font-size:17px;background:var(--sup2);border:1px solid var(--linha)}
-.chip b{color:var(--real)}
-.comp2{display:flex;gap:34px;margin-top:auto;padding-top:14px}
-.comp2 .v{font-size:clamp(28px,3.6vw,42px)}
+#t-dirigir.on{height:100%;display:grid;grid-template-columns:minmax(330px,.85fr) minmax(0,1.15fr);gap:16px}
+.cluster{display:flex;flex-direction:column;align-items:center;padding:20px 22px 16px;min-height:0;overflow:hidden;
+  background:radial-gradient(90% 60% at 50% 0%,var(--brilho),transparent 70%),var(--vidro)}
+.pm{width:100%}
+.pm .rot{display:flex;justify-content:space-between;font-size:14px;color:var(--sub);margin-bottom:6px}
+.pmbar{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:4px;height:10px}
+.pmbar>div{background:var(--linha);border-radius:999px;overflow:hidden;position:relative}
+#pm_reg{position:absolute;right:0;top:0;bottom:0;width:0;background:var(--regen);border-radius:999px;box-shadow:0 0 12px var(--regen);transition:width .35s}
+#pm_uso{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,var(--real),var(--uso));border-radius:999px;box-shadow:0 0 12px var(--uso);transition:width .35s}
+.velo{text-align:center;margin-top:8px;line-height:1}
+#vel{font-size:clamp(96px,min(12vw,20vh),168px);font-weight:300;letter-spacing:-.04em}
+.velo .kmh{font-size:18px;color:var(--sub);margin-top:2px}
+.pot{margin-top:10px;display:flex;align-items:baseline;gap:10px;justify-content:center}
+#kw{font-size:30px;font-weight:600}#pdir{font-size:17px;color:var(--sub)}
+.carro{flex:1;min-height:0;width:100%;display:flex;justify-content:center;align-items:center;margin-top:6px}
+.carro svg{height:100%;max-height:330px;min-height:160px;overflow:visible;filter:drop-shadow(0 24px 30px rgba(0,0,0,.5))}
+#fluxo path{fill:none;stroke-width:4;stroke-linecap:round;stroke-dasharray:2 10;opacity:0;transition:opacity .3s}
+#fluxo.vai path{stroke:var(--uso);opacity:1;animation:corre var(--t,1s) linear infinite}
+#fluxo.volta path{stroke:var(--regen);opacity:1;animation:corre var(--t,1s) linear infinite reverse}
+@keyframes corre{from{stroke-dashoffset:24}to{stroke-dashoffset:0}}
+.direita{display:grid;grid-template-rows:auto minmax(0,1fr);gap:16px;min-height:0}
+.auto{padding:20px 26px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:20px}
+.num{font-size:clamp(84px,min(10vw,17vh),150px);font-weight:600;line-height:.86;letter-spacing:-.03em;margin:6px 0 6px -3px;color:var(--real);text-shadow:0 0 40px var(--brilho)}
+.num small{font-size:.24em;font-weight:400;color:var(--sub);letter-spacing:0;margin-left:8px;text-shadow:none}
+#realexp{font-size:18px}
+.soc{text-align:right;align-self:start}
+#soc{font-size:clamp(44px,5vw,64px);font-weight:600;line-height:1}
+.soc .exp{max-width:180px;margin-left:auto}
+.medidor{grid-column:1/-1;position:relative;padding:26px 2px 26px}
+.trilho2{height:10px;border-radius:999px;background:var(--linha);position:relative;overflow:hidden}
+.trilho2 b{position:absolute;inset:0 auto 0 0;border-radius:999px;background:linear-gradient(90deg,var(--uso),var(--real));box-shadow:0 0 14px var(--brilho);transition:width .8s}
+.mk{position:absolute;transform:translateX(-50%);transition:left .8s}
+#mcarro{top:18px;width:3px;height:26px;border-radius:2px;background:var(--txt)}
+#magora{top:-4px}
+#km{position:absolute;left:0;right:0;bottom:0;height:18px;font-size:14px;color:var(--sub)}
+#km span{white-space:nowrap;position:absolute;transform:translateX(-50%)}#km span:first-child{transform:none}#km span:last-child{transform:translateX(-100%)}
+.comp2{grid-column:1/-1;display:flex;gap:34px}
+.comp2 .v{font-size:clamp(24px,3vw,34px)}
 .comp2 h2 i{display:inline-block;margin-right:8px}
 .i-agora{width:0;height:0;border:7px solid transparent;border-top:12px solid var(--uso);border-bottom:0}
 .i-carro{width:4px;height:16px;background:var(--txt);vertical-align:-2px}
-.medidor{position:relative;padding:30px 2px 30px}
-.trilho2{height:12px;border-radius:999px;background:var(--linha);position:relative;overflow:hidden}
-.trilho2 b{position:absolute;inset:0 auto 0 0;border-radius:999px;background:linear-gradient(90deg,var(--uso),var(--real));transition:width .8s}
-.mk{position:absolute;transform:translateX(-50%);transition:left .8s}
-#mcarro{top:20px;width:3px;height:30px;border-radius:2px;background:var(--txt)}
-#magora{top:-6px}
-#km{position:absolute;left:0;right:0;bottom:0;height:18px;font-size:15px;color:var(--sub)}
-#km span{white-space:nowrap;position:absolute;transform:translateX(-50%)}#km span:first-child{transform:none}#km span:last-child{transform:translateX(-100%)}
-.veloc{display:grid;grid-template-columns:1fr 1fr;align-items:center;justify-items:center;padding:14px 10px}
-.rel{position:relative;width:min(100%,230px)}
-.rel svg{width:100%;display:block;overflow:visible}
-.rotg{text-align:center;font-size:16px;color:var(--sub);margin-top:-8px}
-.vcentro{position:absolute;left:0;right:0;top:60%;transform:translateY(-50%);text-align:center;pointer-events:none}
-.vcentro #kw,.vcentro #vel{font-size:clamp(30px,4vw,50px);font-weight:600;line-height:1}
-.vcentro #pdir{font-size:16px;color:var(--sub);margin-top:2px}
-.vcentro #vel small{font-size:.42em;color:var(--sub);margin-left:4px}
-.tira{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-.tira>div{background:var(--sup);border:1px solid var(--linha);border-radius:22px;padding:14px 20px}
-.tira .v{font-size:clamp(34px,4.4vw,52px)}
+.mini{position:relative;overflow:hidden;padding:0}
+#mapa2{position:absolute;inset:0;background:transparent}
+.sobre{position:absolute;left:14px;right:14px;bottom:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;z-index:500;pointer-events:none}
+.sobre>div{background:var(--vidro);border:1px solid var(--borda);border-radius:20px;padding:10px 16px;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.sobre .v{font-size:clamp(24px,2.8vw,32px)}
+.chip{display:none;position:absolute;top:14px;left:14px;z-index:500;padding:8px 16px;border-radius:999px;font-size:16px;background:var(--vidro);border:1px solid var(--borda);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.chip b{color:var(--real)}
+.semmapa{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:16px;padding:20px;text-align:center}
 
 /* Blocos das outras telas */
-.duas.on{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-content:start}
-.bloco{padding:18px 22px}
-.bloco>h3{font-size:22px;font-weight:600;margin-bottom:8px}
+.duas.on{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-content:start}
+.bloco{padding:20px 24px}
+.bloco>h3{font-size:21px;font-weight:600;margin-bottom:8px}
 .fx{display:grid;grid-template-columns:minmax(120px,170px) 1fr auto;gap:6px 14px;align-items:center;margin:6px 0 4px}
 .fx .nm{font-size:18px;color:var(--sub)}
-.fx .bar{height:16px;border-radius:8px;background:var(--linha);overflow:hidden}
-.fx .bar i{display:block;height:100%;border-radius:8px}
+.fx .bar{height:14px;border-radius:7px;background:var(--linha);overflow:hidden}
+.fx .bar i{display:block;height:100%;border-radius:7px}
 .fx .q{font-size:19px;text-align:right;white-space:nowrap}
 .fx .q small{color:var(--sub);font-size:15px;margin-left:6px}
 .conc{font-size:18px;line-height:1.45;margin-top:10px}
@@ -108,58 +127,71 @@ canvas{width:100%;height:190px;display:block;margin-top:6px}
 .leg{display:flex;gap:22px;font-size:17px;color:var(--sub)}
 .leg i{display:inline-block;width:20px;height:4px;margin-right:8px;vertical-align:middle}
 .tab{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:19px;white-space:nowrap}
-th{text-align:left;font-size:16px;color:var(--sub);font-weight:400;padding:0 14px 8px 0}
+th{text-align:left;font-size:15px;color:var(--sub);font-weight:400;padding:0 14px 8px 0}
 td{padding:9px 14px 9px 0;border-top:1px solid var(--linha)}td small{color:var(--sub);margin-left:8px}
 .f-ok{color:var(--ok)}.f-av{color:var(--sub)}.f-fa{color:var(--bad);font-weight:600}
 
-/* Previsao e dias */
+/* Previsao */
 .prev{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:end}
-.prev .grande{font-size:clamp(64px,9vw,120px);font-weight:600;line-height:.9;color:var(--real);letter-spacing:-.02em}
-.prev .grande small{font-size:.26em;color:var(--sub);font-weight:400;margin-left:8px;letter-spacing:0}
+.prev .grande{font-size:clamp(64px,9vw,120px);font-weight:600;line-height:.9;color:var(--real);letter-spacing:-.02em;text-shadow:0 0 40px var(--brilho)}
+.prev .grande small{font-size:.26em;color:var(--sub);font-weight:400;margin-left:8px;letter-spacing:0;text-shadow:none}
 .prev .fim{font-size:clamp(44px,5.6vw,72px);font-weight:600;line-height:1}
 .prev .fim small{font-size:.4em;color:var(--sub);font-weight:400;margin-left:6px}
-.aprende{height:10px;border-radius:5px;background:var(--linha);overflow:hidden;margin-top:12px}.aprende i{display:block;height:100%;background:var(--real)}
+.aprende{height:8px;border-radius:4px;background:var(--linha);overflow:hidden;margin-top:12px}.aprende i{display:block;height:100%;background:var(--real)}
 #g3{height:220px}
 
 /* Mapa */
-#t-mapa.on{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:14px;height:100%}
-#mapa{min-height:320px;height:100%;border-radius:22px;overflow:hidden;background:var(--sup);border:1px solid var(--linha)}
-.leaflet-container{background:var(--sup);font-family:inherit}
+#t-mapa.on{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:16px;height:100%}
+#mapa{min-height:320px;height:100%;border-radius:28px;overflow:hidden;border:1px solid var(--borda);box-shadow:var(--sombra)}
+.leaflet-container{background:#0b1622;font-family:inherit}
+[data-tema=dia] .leaflet-container{background:#e9edf1}
 .leaflet-control-attribution{font-size:10px;background:transparent!important;color:var(--sub)}
 .leaflet-control-attribution a{color:var(--sub)}
-.mside{background:var(--sup);border:1px solid var(--linha);border-radius:22px;padding:16px 18px 14px;display:flex;flex-direction:column;gap:14px;overflow:auto}
-.seg{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:999px;background:var(--sup2);border:1px solid var(--linha)}
-.seg button{padding:10px 6px;border-radius:999px;font-size:17px;color:var(--sub)}
-.seg button[aria-pressed=true]{background:var(--real);color:#04110d;font-weight:600}
+.leaflet-bar a{background:var(--vidro)!important;color:var(--txt)!important;border-color:var(--borda)!important}
+.mside{padding:16px 18px 14px;display:flex;flex-direction:column;gap:14px;overflow:auto}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);padding:4px;border-radius:999px;background:var(--vidro2);border:1px solid var(--borda)}
+.seg button{padding:10px 4px;border-radius:999px;font-size:16px;color:var(--sub)}
+.seg button[aria-pressed=true]{background:var(--real);color:#04110d;font-weight:600;box-shadow:0 0 18px var(--brilho)}
+.cal{display:flex;flex-direction:column;gap:8px}
+.calh{display:flex;align-items:center;justify-content:space-between}
+.calh b{font-size:19px;font-weight:600;text-transform:capitalize}
+.calh button{width:44px;height:40px;border-radius:14px;background:var(--vidro2);border:1px solid var(--borda);font-size:20px}
+.calh button:disabled{opacity:.3}
+.cals{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.cals span{text-align:center;font-size:13px;color:var(--sub)}
+.cals button{position:relative;aspect-ratio:1/1.08;border-radius:12px;background:var(--vidro2);border:1px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:16px;font-weight:600;overflow:hidden}
+.cals button small{font-size:11px;font-weight:400;color:var(--sub)}
+.cals button i{position:absolute;left:6px;right:6px;bottom:4px;height:4px;border-radius:2px}
+.cals button:disabled{opacity:.28;cursor:default;font-weight:400}
+.cals button.hoje{border-color:var(--sub)}
+.cals button[aria-pressed=true]{border-color:var(--real);background:var(--brilho);box-shadow:0 0 0 1px var(--real)}
 .mtop{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.mtop h2{font-size:15px}.mtop .v{font-size:34px;line-height:1.05}
+.mtop h2{font-size:15px}.mtop .v{font-size:32px;line-height:1.05}
 .cats{display:flex;flex-direction:column;gap:10px}
 .cat{display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:4px 12px;align-items:center}
 .cat>i{grid-row:span 2;align-self:stretch;border-radius:4px}
-.cat b{font-size:18px;font-weight:600}
-.cat .q{font-size:18px;text-align:right;white-space:nowrap}
-.cat .d{font-size:14px;color:var(--sub)}
-.cat .p{grid-column:2/4;height:6px;border-radius:3px;background:var(--linha);overflow:hidden}
+.cat b{font-size:17px;font-weight:600}
+.cat .q{font-size:17px;text-align:right;white-space:nowrap}
+.cat .d{font-size:13px;color:var(--sub)}
+.cat .p{grid-column:2/4;height:5px;border-radius:3px;background:var(--linha);overflow:hidden}
 .cat .p span{display:block;height:100%;border-radius:3px}
-.cat.zero{opacity:.45}
+.cat.zero{opacity:.4}
 .dest{display:flex;flex-direction:column;gap:8px}
 .dest h2{font-size:15px;margin-top:4px}
-.dest button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:48px;padding:10px 14px;border-radius:14px;border:1px solid var(--linha);background:var(--sup2);color:var(--txt);font-size:17px;text-align:left}
+.dest button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:48px;padding:10px 14px;border-radius:16px;border:1px solid var(--borda);background:var(--vidro2);color:var(--txt);font-size:16px;text-align:left}
 .dest button i{flex:none;width:10px;height:10px;border-radius:50%}
 .dest button span{flex:1}
-.dest button strong{font-size:19px}
-.dest button:disabled{opacity:.45;cursor:default}
-.maph{font-size:15px;color:var(--sub);line-height:1.4}
+.dest button strong{font-size:18px}
+.dest button:disabled{opacity:.4;cursor:default}
+.maph{font-size:14px;color:var(--sub);line-height:1.4}
 .pin{display:inline-block;width:max-content;padding:5px 10px;border-radius:20px;font-weight:700;font-size:14px;color:#fff;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.35);border:2px solid #fff;transform:translate(-50%,-130%)}
 .pin:after{content:'';position:absolute;left:50%;bottom:-7px;margin-left:-6px;border:6px solid transparent;border-top-color:#fff;border-bottom:0}
-.voce{width:20px;height:20px;border-radius:50%;background:var(--real);border:3px solid #fff;box-shadow:0 0 0 6px color-mix(in srgb,var(--real) 30%,transparent);transform:translate(-50%,-50%)}
+.voce{width:20px;height:20px;border-radius:50%;background:var(--real);border:3px solid #fff;box-shadow:0 0 0 6px color-mix(in srgb,var(--real) 30%,transparent),0 0 24px var(--real);transform:translate(-50%,-50%)}
 
-@media(max-width:1000px){#t-dirigir.on{grid-template-columns:minmax(0,1fr)}.tira{grid-template-columns:1fr 1fr}#t-mapa.on{grid-template-columns:minmax(0,1fr);height:auto}#mapa{height:55vh}}
-@media (max-width:760px){body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto}header,#alerta,main{grid-column:1}nav{grid-column:1;grid-row:4}
-  nav{grid-row:auto;order:9;flex-direction:row;overflow-x:auto;border-right:0;border-top:1px solid var(--linha);padding:6px}
-  nav button{flex:1;min-width:64px;font-size:13px}nav button:before{display:none}nav .marca{display:none}
-  header,main{padding-left:14px;padding-right:14px}#hora{position:static;transform:none}.duas.on,.prev{grid-template-columns:minmax(0,1fr)}#fs{display:none}}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:1000px){#t-dirigir.on{grid-template-columns:minmax(0,1fr);height:auto}.cluster{min-height:560px}.mini{min-height:380px}#t-mapa.on{grid-template-columns:minmax(0,1fr);height:auto}#mapa{height:55vh}}
+@media (max-width:760px){header,main{padding-left:12px;padding-right:12px}.marca,#fs{display:none}nav{width:calc(100% - 16px);overflow-x:auto}nav button{min-width:64px;font-size:12px}
+  .duas.on,.prev{grid-template-columns:minmax(0,1fr)}.sobre{grid-template-columns:1fr 1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}#fluxo path{animation:none!important}}
 #obd.ligado{background:var(--ok);color:#fff;border-color:transparent}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
@@ -427,7 +459,7 @@ async function historicoGeral() {
   }
   const r = resumo(E.calc, E.v.energia, E.v.soc);
   const hj = diaDe(h, E.calc, SIM ? null : odoIni(), E.v.odometro, null, E.v.soc);
-  return { cel, dias: [...histCache.dias.slice(-60), hj], prev: previsao(histCache.dias, r, E.v), passo: PASSO };
+  return { cel, dias: [...histCache.dias.filter(d => d.dia !== h), hj], prev: previsao(histCache.dias, r, E.v), passo: PASSO };
 }
 
 // Refaz as contas do dia quando o painel e reaberto (igual ao Import-Dia do notebook).
@@ -645,7 +677,12 @@ const json = o => new Response(JSON.stringify(o), { headers: { 'Content-Type': '
 window.fetch = async (u, op) => {
   const s = typeof u === 'string' ? u : u.url;
   if (s.startsWith('/dados')) return json(dados(s));
-  if (s.startsWith('/trajeto')) return json({ pts: E.traj });
+  if (s.startsWith('/trajeto')) {
+    // ?dia=AAAAMMDD: trajeto guardado daquele dia (calendario do mapa); sem dia: o de hoje, ao vivo
+    const m = /dia=(\d{8})/.exec(s);
+    if (m && m[1] !== hoje()) return json({ pts: (await doDia('gps', m[1])).map(g => g.p).sort((a, b) => a[0] - b[0]) });
+    return json({ pts: E.traj });
+  }
   if (s.startsWith('/historico')) return json(await historicoGeral());
   if (s.startsWith('/gps')) {
     try {
@@ -719,61 +756,66 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 </head>
 <body>
-<nav role="tablist" aria-label="Telas">
-  <button role="tab" data-t="dirigir"><svg viewBox="0 0 24 24"><path d="M4.5 17a8.5 8.5 0 1 1 15 0"/><path d="M12 13l4-4"/><circle cx="12" cy="13" r="1.3"/></svg>Dirigir</button>
-  <button role="tab" data-t="consumo"><svg viewBox="0 0 24 24"><path d="M13 2 5 13h6l-1 9 8-11h-6z"/></svg>Consumo</button>
-  <button role="tab" data-t="bateria"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 10.5v3"/><path d="M6.5 10v4M9.5 10v4M12.5 10v4"/></svg>Bateria</button>
-  <button role="tab" data-t="cargas"><svg viewBox="0 0 24 24"><path d="M9 3v5M15 3v5"/><path d="M6 8h12v3a6 6 0 0 1-12 0z"/><path d="M12 17v4"/></svg>Cargas</button>
-  <button role="tab" data-t="mapa"><svg viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>Mapa</button>
-  <button role="tab" data-t="dias"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 15h3"/></svg>Dias</button>
-  <div class="marca">KWID E-TECH</div>
-</nav>
 <header>
+  <span class="marca">KWID E-TECH</span>
   <div class="pill" id="st"><span class="dot"></span><span id="sttxt">conectando</span></div>
-  <div class="esp"></div><span id="hora"></span>
-  <span class="bat" id="tb"><svg viewBox="0 0 30 16" aria-hidden="true"><rect x="1" y="1" width="25" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="27" y="5" width="2.4" height="6" rx="1" fill="currentColor"/><rect id="tb_nivel" x="3" y="3" width="0" height="10" rx="1.6" fill="var(--real)"/></svg><span id="tb_soc">—</span><small id="tb_km"></small></span>
+  <div class="esp"></div><span id="hora"></span><div class="esp"></div>
+  <span class="bat"><svg viewBox="0 0 30 16" aria-hidden="true"><rect x="1" y="1" width="25" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="27" y="5" width="2.4" height="6" rx="1" fill="currentColor"/><rect id="tb_nivel" x="3" y="3" width="0" height="10" rx="1.6" fill="var(--real)"/></svg><span id="tb_soc">—</span><small id="tb_km"></small></span>
   <button id="obd">Conectar ao carro</button><button id="exp">Baixar dados</button><button id="tema">Modo dia</button><button id="fs">Tela cheia</button>
 </header>
 <div id="alerta" role="alert"></div>
 
 <main id="main" class="velho">
   <section class="tela" id="t-dirigir">
-    <div class="painel heroi">
-      <h2>Você ainda consegue rodar</h2><div class="num" id="real">—</div><div class="exp" id="realexp">calculando pelo seu jeito de dirigir</div>
-      <div class="chip" id="p_chip"></div>
-      <div class="medidor" aria-hidden="true"><div class="trilho2"><b id="barra"></b></div>
-        <div class="mk" id="mcarro"></div><div class="mk" id="magora"><div class="i-agora"></div></div><div id="km"></div></div>
-      <div class="comp2">
-        <div><h2><i class="i-agora"></i>No ritmo de agora</h2><div class="v" id="agora">—</div></div>
-        <div><h2><i class="i-carro"></i>O carro mostra</h2><div class="v" id="aut">—</div></div>
+    <div class="vidro cluster">
+      <div class="pm" aria-hidden="true"><div class="rot"><span>Recupera</span><span>Gasta</span></div>
+        <div class="pmbar"><div><b id="pm_reg"></b></div><div><b id="pm_uso"></b></div></div></div>
+      <div class="velo"><div id="vel">—</div><div class="kmh">km/h</div></div>
+      <div class="pot"><span id="kw">—</span><span id="pdir">Potência</span></div>
+      <div class="carro">
+        <svg viewBox="0 0 220 380" aria-hidden="true">
+          <defs>
+            <linearGradient id="cg" x1="0" x2="1"><stop offset="0" style="stop-color:var(--carro2)"/><stop offset=".5" style="stop-color:var(--carro1)"/><stop offset="1" style="stop-color:var(--carro2)"/></linearGradient>
+            <linearGradient id="bg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" style="stop-color:var(--real)"/><stop offset="1" style="stop-color:var(--regen)"/></linearGradient>
+          </defs>
+          <ellipse cx="34" cy="140" rx="9" ry="6" fill="var(--carro2)"/><ellipse cx="186" cy="140" rx="9" ry="6" fill="var(--carro2)"/>
+          <rect x="24" y="66" width="18" height="56" rx="7" fill="#05080c"/><rect x="178" y="66" width="18" height="56" rx="7" fill="#05080c"/>
+          <rect x="24" y="256" width="18" height="56" rx="7" fill="#05080c"/><rect x="178" y="256" width="18" height="56" rx="7" fill="#05080c"/>
+          <path d="M110 16C152 16 172 30 176 62L182 120C186 170 186 250 182 300C179 342 160 364 110 364C60 364 41 342 38 300C34 250 34 170 38 120L44 62C48 30 68 16 110 16Z" fill="url(#cg)" stroke="var(--borda)" stroke-width="1.5"/>
+          <path d="M60 36Q80 26 98 28M160 36Q140 26 122 28" stroke="var(--real)" stroke-width="3" stroke-linecap="round" fill="none" style="filter:drop-shadow(0 0 4px var(--real))"/>
+          <path d="M58 350Q84 358 104 358M162 350Q136 358 116 358" stroke="#ff4d5a" stroke-width="3" stroke-linecap="round" fill="none"/>
+          <path d="M60 128C80 114 140 114 160 128L151 170C126 163 94 163 69 170Z" fill="var(--vidroCarro)" opacity=".92"/>
+          <rect x="66" y="172" width="88" height="116" rx="16" fill="var(--vidroCarro)" opacity=".55"/>
+          <path d="M68 292C94 299 126 299 152 292L157 318C131 327 89 327 63 318Z" fill="var(--vidroCarro)" opacity=".92"/>
+          <rect x="72" y="152" width="76" height="146" rx="12" fill="rgba(0,0,0,.35)" stroke="var(--real)" stroke-width="1.5" opacity=".95"/>
+          <rect id="car_nivel" x="76" y="294" width="68" height="0" rx="9" fill="url(#bg)" opacity=".75"/>
+          <path d="M76 188H144M76 224H144M76 260H144" stroke="rgba(0,0,0,.35)" stroke-width="2"/>
+          <rect x="91" y="78" width="38" height="26" rx="7" fill="rgba(0,0,0,.35)" stroke="var(--sub)" stroke-width="1.5"/>
+          <g id="fluxo"><path d="M110 152V106"/><path d="M91 91H44"/><path d="M129 91H176"/></g>
+        </svg>
       </div>
     </div>
-    <div class="painel veloc">
-      <div class="rel">
-        <svg viewBox="0 0 200 180" aria-hidden="true">
-          <path id="gtrack" fill="none" stroke="var(--linha)" stroke-width="15" stroke-linecap="round"/>
-          <path id="garco" fill="none" stroke="var(--uso)" stroke-width="15" stroke-linecap="round"/>
-          <line id="gzero" stroke="var(--sub)" stroke-width="3"/>
-          <line id="gpont" stroke="var(--txt)" stroke-width="5" stroke-linecap="round"/>
-        </svg>
-        <div class="vcentro"><div id="kw">—</div><div id="pdir">Potência</div></div>
-        <div class="rotg">Consumo</div>
+    <div class="direita">
+      <div class="vidro auto">
+        <div><h2>Você ainda consegue rodar</h2><div class="num" id="real">—</div><div class="exp" id="realexp">calculando pelo seu jeito de dirigir</div></div>
+        <div class="soc"><h2>Carga</h2><div id="soc">—</div><div class="exp" id="ate10"></div></div>
+        <div class="medidor" aria-hidden="true"><div class="trilho2"><b id="barra"></b></div>
+          <div class="mk" id="mcarro"></div><div class="mk" id="magora"><div class="i-agora"></div></div><div id="km"></div></div>
+        <div class="comp2">
+          <div><h2><i class="i-agora"></i>No ritmo de agora</h2><div class="v" id="agora">—</div></div>
+          <div><h2><i class="i-carro"></i>O carro mostra</h2><div class="v" id="aut">—</div></div>
+        </div>
       </div>
-      <div class="rel">
-        <svg viewBox="0 0 200 180" aria-hidden="true">
-          <path id="gtrack2" fill="none" stroke="var(--linha)" stroke-width="15" stroke-linecap="round"/>
-          <path id="garco2" fill="none" stroke="var(--ok)" stroke-width="15" stroke-linecap="round"/>
-          <line id="gpont2" stroke="var(--txt)" stroke-width="5" stroke-linecap="round"/>
-        </svg>
-        <div class="vcentro"><div id="vel">—</div></div>
-        <div class="rotg">Velocidade</div>
+      <div class="vidro mini">
+        <div class="semmapa" id="semmapa">O mapa aparece quando o GPS do tablet achar você.</div>
+        <div id="mapa2"></div>
+        <div class="chip" id="p_chip"></div>
+        <div class="sobre">
+          <div><h2>Rodou hoje</h2><div class="v" id="dkm2">—</div></div>
+          <div><h2>Consumo recente</h2><div class="v"><span id="kmkwh">—</span><small>km/kWh</small></div></div>
+          <div><h2>Energia que resta</h2><div class="v" id="ene2">—</div></div>
+        </div>
       </div>
-    </div>
-    <div class="tira">
-      <div><h2>Carga</h2><div class="v" id="soc">—</div><div class="exp" id="ate10"></div></div>
-      <div><h2>Consumo recente</h2><div class="v" id="kmkwh">—</div><div class="exp">km por kWh</div></div>
-      <div><h2>Energia que resta</h2><div class="v" id="ene2">—</div></div>
-      <div><h2>Rodou hoje</h2><div class="v" id="dkm2">—</div></div>
     </div>
   </section>
 
@@ -803,7 +845,7 @@ window.addEventListener('DOMContentLoaded', () => {
     </div>
     <div class="bloco"><h3>Bateria de 12 V</h3>
       <div class="ln"><h2>Tensão</h2><div class="v" id="v12">—</div><div class="st" id="v12s"></div></div>
-      <h3 style="margin:18px 0 8px;font-size:22px;font-weight:600">Segurança</h3>
+      <h3 style="margin:18px 0 8px;font-size:21px;font-weight:600">Segurança</h3>
       <div class="ln"><h2>Isolamento da alta tensão</h2><div class="v" id="iso">—</div></div>
     </div>
     <div class="bloco largo"><h3>Potência nos últimos 30 minutos, em kW</h3><div class="exp">abaixo de zero gasta, acima recupera</div><canvas id="g2"></canvas></div>
@@ -823,7 +865,11 @@ window.addEventListener('DOMContentLoaded', () => {
   <section class="tela" id="t-mapa">
     <div id="mapa"></div>
     <aside class="mside">
-      <div class="seg" role="group" aria-label="Período do mapa"><button id="m_hoje" aria-pressed="true">Hoje</button><button id="m_todos" aria-pressed="false">Todos os dias</button></div>
+      <div class="seg" role="group" aria-label="O que mostrar no mapa"><button id="m_hoje" aria-pressed="true">Hoje</button><button id="m_cal" aria-pressed="false">Calendário</button><button id="m_todos" aria-pressed="false">Todos</button></div>
+      <div class="cal" id="m_calbox" hidden>
+        <div class="calh"><button id="c_ant" aria-label="Mês anterior">‹</button><b id="c_mes"></b><button id="c_prox" aria-label="Próximo mês">›</button></div>
+        <div class="cals" id="c_dias"></div>
+      </div>
       <div class="mtop">
         <div><h2 id="m_kmt">Rodou hoje</h2><div class="v" id="m_km">—</div></div>
         <div><h2>Média</h2><div class="v" id="m_med">—</div></div>
@@ -848,10 +894,19 @@ window.addEventListener('DOMContentLoaded', () => {
       </div>
       <div class="aprende" id="p_barra" hidden><i id="p_barrai"></i></div>
     </div>
-    <div class="bloco largo"><h3>Gasto de cada dia, em kWh</h3><div class="exp" id="d_exp">a barra de hoje vai enchendo enquanto você roda</div><canvas id="g3"></canvas></div>
+    <div class="bloco largo"><h3>Gasto de cada dia, em kWh</h3><div class="exp" id="d_exp">a barra de hoje vai enchendo enquanto você roda. Para ver o trajeto de um dia, abra o Mapa e toque em Calendário.</div><canvas id="g3"></canvas></div>
     <div class="bloco largo"><h3>Dias guardados</h3><div class="tab"><table><thead><tr><th>Dia</th><th>Rodou</th><th>Gastou</th><th>Rendeu</th><th>Recuperou</th><th>Carga</th></tr></thead><tbody id="d_tab"></tbody></table></div></div>
   </section>
 </main>
+
+<nav role="tablist" aria-label="Telas">
+  <button role="tab" data-t="dirigir"><svg viewBox="0 0 24 24"><path d="M4.5 17a8.5 8.5 0 1 1 15 0"/><path d="M12 13l4-4"/><circle cx="12" cy="13" r="1.3"/></svg>Dirigir</button>
+  <button role="tab" data-t="mapa"><svg viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>Mapa</button>
+  <button role="tab" data-t="consumo"><svg viewBox="0 0 24 24"><path d="M13 2 5 13h6l-1 9 8-11h-6z"/></svg>Consumo</button>
+  <button role="tab" data-t="dias"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 15h3"/></svg>Dias</button>
+  <button role="tab" data-t="bateria"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 10.5v3"/><path d="M6.5 10v4M9.5 10v4M12.5 10v4"/></svg>Bateria</button>
+  <button role="tab" data-t="cargas"><svg viewBox="0 0 24 24"><path d="M9 3v5M15 3v5"/><path d="M6 8h12v3a6 6 0 0 1-12 0z"/><path d="M12 17v4"/></svg>Cargas</button>
+</nav>
 
 <script>
 const $=id=>document.getElementById(id);
@@ -868,7 +923,7 @@ function tema(){const[t,ate]=(guarda('tema')||'').split('|');const h=new Date().
 $('tema').onclick=()=>{guarda('tema',(document.documentElement.dataset.tema==='dia'?'noite':'dia')+'|'+(Date.now()+108e5));tema()};
 
 function abrir(t){aba=t;document.querySelectorAll('.tela').forEach(e=>e.classList.toggle('on',e.id==='t-'+t));
-  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));guarda('aba',t);$('main').scrollTop=0;desenhar()}
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));guarda('aba',t);$('main').scrollTop=0;desenhar();if(t==='mapa')mapaTick();if(t==='dirigir')setTimeout(miniTick,50)}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>abrir(b.dataset.t));
 function status(c,t){$('st').className='pill '+c;$('sttxt').textContent=t}
 function sinal(id,c,t){$(id).className='st '+c;$(id).textContent=t}
@@ -906,8 +961,7 @@ function render(d){
   const kw=v.kw,rec=kw>.2;
   $('kw').innerHTML=kw==null?'—':nf(Math.abs(kw),1)+'<span class="un">kW</span>';$('kw').style.color=kw==null?'':rec?'var(--regen)':kw<-15?'var(--uso)':'';
   $('pdir').textContent=kw==null?'Potência':Math.abs(kw)<.3?'Parado':rec?(v.plugue?'Carregando':'Recuperando'):'Gastando';
-  velocimetro(kw);velGauge(v.vel);
-  $('vel').innerHTML=u(v.vel,0,'km/h');$('kmkwh').textContent=nf(r.kmkwh,1);
+  energia(kw,v.vel,v.soc);$('kmkwh').textContent=nf(r.kmkwh,1);
   $('ene2').innerHTML=u(v.energia,1,'kWh');$('dkm2').innerHTML=u(r.dia_km,1,'km');
 
   $('dkm').innerHTML=u(r.dia_km,1,'km');$('dtempo').textContent=`${hm(r.dia_min_mov)} andando, ${hm(r.dia_min_par)} parado`;
@@ -964,20 +1018,14 @@ function grafico(id,series,zero){
   for(const[i,c,e]of series){g.strokeStyle=cor(c);g.lineWidth=e;g.lineJoin='round';g.beginPath();let ant=null;
     for(const p of pts){if(p[i]==null){ant=null;continue}ant!=null&&p[0]-ant<60?g.lineTo(X(p[0]),Y(p[i])):g.moveTo(X(p[0]),Y(p[i]));ant=p[0]}g.stroke()}
 }
-const GC={cx:100,cy:112,r:78},GP=a=>{const r=a*Math.PI/180;return[GC.cx+GC.r*Math.cos(r),GC.cy+GC.r*Math.sin(r)]};
-function garc(a0,a1){const[x0,y0]=GP(a0),[x1,y1]=GP(a1),L=Math.abs(a1-a0)>180?1:0,S=a1>a0?1:0;return`M${x0.toFixed(1)} ${y0.toFixed(1)} A${GC.r} ${GC.r} 0 ${L} ${S} ${x1.toFixed(1)} ${y1.toFixed(1)}`}
-const GANG=v=>v<0?-90-Math.min(50,-v)/50*120:-90+Math.min(40,v)/40*120;
-function setG(arcoId,pontId,a0,a1,cor){
-  $(arcoId).setAttribute('d',garc(a0,a1));$(arcoId).setAttribute('stroke',cor);
-  const r=a1*Math.PI/180,ix=GC.cx+(GC.r-20)*Math.cos(r),iy=GC.cy+(GC.r-20)*Math.sin(r),ox=GC.cx+(GC.r+2)*Math.cos(r),oy=GC.cy+(GC.r+2)*Math.sin(r);
-  $(pontId).setAttribute('x1',ix.toFixed(1));$(pontId).setAttribute('y1',iy.toFixed(1));$(pontId).setAttribute('x2',ox.toFixed(1));$(pontId).setAttribute('y2',oy.toFixed(1));$(pontId).setAttribute('stroke',cor);
-}
-let gpronto=false;
-function gaugeInit(){if(gpronto)return;$('gtrack').setAttribute('d',garc(-210,30));$('gtrack2').setAttribute('d',garc(-210,30));const[zx,zy]=GP(-90);$('gzero').setAttribute('x1',zx);$('gzero').setAttribute('y1',zy-9);$('gzero').setAttribute('x2',zx);$('gzero').setAttribute('y2',zy+3);gpronto=true}
-function velocimetro(kw){gaugeInit();const v=kw==null?0:kw,a=GANG(v),cor=kw==null?'var(--linha)':v>=0?'var(--regen)':'var(--uso)';setG('garco','gpont',-90,a,cor)}
-function velGauge(vel){gaugeInit();const f=vel==null?0:Math.max(0,Math.min(1,vel/130)),a=-210+f*240,cor=vel==null?'var(--linha)':'var(--ok)';setG('garco2','gpont2',-210,a,cor)}
-// Mapa: fundo simples (CARTO), trajeto pintado pelo gasto, painel ao lado com cada cor.
-// kw negativo = gastando; positivo = recuperando (freada/descida) ou carregando.
+// ---- Dirigir: barra de potencia, velocidade e o fluxo de energia no carro visto de cima
+function energia(kw,vel,soc){const k=kw==null?0:kw;
+  $('pm_uso').style.width=Math.min(1,Math.max(0,-k)/50)*100+'%';$('pm_reg').style.width=Math.min(1,Math.max(0,k)/40)*100+'%';
+  const f=$('fluxo');f.setAttribute('class',kw==null||Math.abs(kw)<.3?'':k>0?'volta':'vai');f.style.setProperty('--t',Math.max(.25,1.4-Math.abs(k)/35).toFixed(2)+'s');
+  $('vel').textContent=vel==null?'—':nf(vel);
+  const h=soc==null?0:138*Math.max(0,Math.min(100,soc))/100;$('car_nivel').setAttribute('height',h.toFixed(1));$('car_nivel').setAttribute('y',(294-h).toFixed(1))}
+
+// ---- Mapa. kw negativo = gastando; positivo = recuperando (freada/descida) ou carregando.
 const MC=[
   {n:'Recuperando',d:'freada e descida devolvem energia',c:'#1FA2E0'},
   {n:'Gasto leve',d:'plano, devagar',c:'#22B573'},
@@ -985,23 +1033,36 @@ const MC=[
   {n:'Gasto alto',d:'subida ou arrancada',c:'#F2802E'},
   {n:'Muito alto',d:'subida forte ou pé no fundo',c:'#E5484D'}];
 const catKw=kw=>kw>=0.3?0:kw>-6?1:kw>-12?2:kw>-20?3:4;
+const catE=e=>e<=-0.01?0:e<0.09?1:e<0.14?2:e<0.22?3:4;   // por kWh/km (dias e mapa de todos os dias)
+const MCD=['devolve energia: descida, freada','rende mais de 11 km por kWh','de 7 a 11 km por kWh','de 4,5 a 7 km por kWh','menos de 4,5 km por kWh'];
 let L_map=null,L_fundo=null,L_tema='',L_cam=null,L_pos=null,L_init=false,L_pts=[],L_gLL=null,L_rLL=null,L_assin='',L_runs=[],L_trilha=null,L_zoomOk=false;
-// Ida e volta na mesma rua: cada trecho e desenhado deslocado para a DIREITA do sentido em que o carro andava
-// (mao de direcao). Descer e subir a mesma rua vira duas faixas lado a lado, sem uma cobrir a outra.
+let L_modo='hoje',L_dia=null,L_todos=null,L_cv=null,L_tAssin='',L_tInit=false,L_topo=[],H_d=null,H_t=0,C_mes=null,C_assin='';
+// Ida e volta na mesma rua: cada trecho e desenhado deslocado para a DIREITA do sentido em que o carro andava.
 function desloca(ll,px){if(ll.length<2)return ll;const P=ll.map(x=>L_map.latLngToLayerPoint(x)),n=P.length;
   return P.map((q,i)=>{const a=P[Math.max(0,i-1)],b=P[Math.min(n-1,i+1)];let dx=b.x-a.x,dy=b.y-a.y;const m=Math.hypot(dx,dy);if(m<1e-6)return ll[i];dx/=m;dy/=m;
     return L_map.layerPointToLatLng(L.point(q.x-dy*px,q.y+dx*px))})}
-function desenhaTrilha(){if(!L_map||L_modo!=='hoje')return;if(L_trilha)L_map.removeLayer(L_trilha);L_trilha=L.layerGroup().addTo(L_map);
+function hakm(a,b){const R=6371,d=x=>x*Math.PI/180,dla=d(b[0]-a[0]),dlo=d(b[1]-a[1]);const h=Math.sin(dla/2)**2+Math.cos(d(a[0]))*Math.cos(d(b[0]))*Math.sin(dlo/2)**2;return 2*R*Math.asin(Math.min(1,Math.sqrt(h)))}
+// junta pontos seguidos da mesma cor em trechos, e soma km e kWh de cada cor
+function trechos(p){const km=[0,0,0,0,0],kwh=[0,0,0,0,0],runs=[];let run=null,pg=0,pr=0,gLL=null,rLL=null;
+  for(let i=1;i<p.length;i++){const a=[p[i-1][1],p[i-1][2]],b=[p[i][1],p[i][2]],dkm=hakm(a,b),dt=p[i][0]-p[i-1][0];
+    if(dkm>2||dt>120||dt<0){run=null;continue}
+    const kw=p[i][4];if(kw==null||p[i][5]){run=null;continue}
+    const c=catKw(kw);km[c]+=dkm;kwh[c]+=Math.abs(kw)*dt/3600;
+    if(-kw>pg){pg=-kw;gLL=b}if(kw>pr){pr=kw;rLL=b}
+    if(!run||run.c!==c){run={c,ll:[a]};runs.push(run)}run.ll.push(b)}
+  return{km,kwh,runs,pg,pr,gLL,rLL}}
+function desenhaTrilha(){if(!L_map||L_modo==='todos')return;if(L_trilha)L_map.removeLayer(L_trilha);L_trilha=L.layerGroup().addTo(L_map);
   const contorno=L_tema==='Light'?'#ffffff':'#0b1622',off=L_map.getZoom()>=14?5:3;
   const linhas=L_runs.map(r=>({c:r.c,ll:desloca(r.ll,off)}));
   for(const r of linhas)L.polyline(r.ll,{color:contorno,weight:9,opacity:.95,lineCap:'round',lineJoin:'round',interactive:false}).addTo(L_trilha);
   for(const r of linhas)L.polyline(r.ll,{color:MC[r.c].c,weight:5,opacity:1,lineCap:'round',lineJoin:'round',interactive:false}).addTo(L_trilha);
   if(L_cam)L_cam.eachLayer(x=>x.bringToFront&&x.bringToFront())}
-function hakm(a,b){const R=6371,d=x=>x*Math.PI/180,dla=d(b[0]-a[0]),dlo=d(b[1]-a[1]);const h=Math.sin(dla/2)**2+Math.cos(d(a[0]))*Math.cos(d(b[0]))*Math.sin(dlo/2)**2;return 2*R*Math.asin(Math.min(1,Math.sqrt(h)))}
-function fundoMapa(){const t=document.documentElement.dataset.tema==='dia'?'Light':'Dark';if(t===L_tema)return;L_tema=t;
-  const u=`https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_${t}_Gray_Base/MapServer/tile/{z}/{y}/{x}`;
-  if(L_fundo)L_fundo.setUrl(u);else L_fundo=L.tileLayer(u,{maxZoom:19,maxNativeZoom:16,attribution:'© Esri, HERE, Garmin, © OpenStreetMap'}).addTo(L_map);L_assin=''}
+function urlFundo(){const t=document.documentElement.dataset.tema==='dia'?'Light':'Dark';return[t,`https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_${t}_Gray_Base/MapServer/tile/{z}/{y}/{x}`]}
+function fundoMapa(){const[t,u]=urlFundo();if(t===L_tema)return;L_tema=t;
+  if(L_fundo)L_fundo.setUrl(u);else L_fundo=L.tileLayer(u,{maxZoom:19,maxNativeZoom:16,attribution:'© Esri, HERE, Garmin, © OpenStreetMap'}).addTo(L_map);L_assin='';L_tAssin=''}
 function pino(ll,txt,cor){return L.marker(ll,{icon:L.divIcon({className:'',html:`<div class="pin" style="background:${cor};position:relative">${txt}</div>`,iconSize:[0,0]}),interactive:false})}
+function limpaDia(){if(L_trilha){L_map.removeLayer(L_trilha);L_trilha=null}if(L_cam){L_map.removeLayer(L_cam);L_cam=null}L_runs=[];L_assin='';
+  $('m_km').innerHTML='—';$('m_med').innerHTML='—';$('m_cats').innerHTML='';$('m_bgasto').disabled=true;$('m_breg').disabled=true;$('m_pico').textContent='—';$('m_preg').textContent='—'}
 async function mapaTick(){
   if(aba!=='mapa'||typeof L==='undefined')return;
   if(!L_map){L_map=L.map('mapa',{zoomControl:false,attributionControl:true});L_map.attributionControl.setPrefix(false);L.control.zoom({position:'bottomright'}).addTo(L_map);L_map.setView([-15.78,-47.93],12);
@@ -1009,51 +1070,66 @@ async function mapaTick(){
     $('m_bgasto').onclick=()=>{if(L_gLL)L_map.flyTo(L_gLL,17,{duration:.6})};$('m_breg').onclick=()=>{if(L_rLL)L_map.flyTo(L_rLL,17,{duration:.6})}}
   fundoMapa();L_map.invalidateSize();
   if(L_modo==='todos')return mapaTodos();
-  let d;try{d=await(await fetch('/trajeto',{cache:'no-store'})).json()}catch(e){return}
+  if(L_modo==='cal')await calendario();
+  const dia=L_modo==='cal'?L_dia:null;
+  if(L_modo==='cal'&&!dia){limpaDia();$('m_hint').textContent='Ainda não há dias guardados. Cada dia que você roda aparece aqui no calendário.';return}
+  let d;try{d=await(await fetch('/trajeto'+(dia?'?dia='+dia:''),{cache:'no-store'})).json()}catch(e){return}
+  if(L_modo!==(dia?'cal':'hoje')||(dia&&dia!==L_dia))return;   // trocou de dia enquanto carregava
   const p=d.pts||[];
-  $('m_hint').textContent=p.length?'Cada sentido fica do seu lado da rua: descida e subida da mesma rua aparecem lado a lado. Toque nos botões para ir até o ponto.':(gpsErro?'Toque em Permitir localização e deixe o GPS do aparelho ligado.':'Esperando o GPS do aparelho…');
-  const assin=p.length+'|'+L_tema;if(assin===L_assin)return;L_assin=assin;
-  // trechos: junta pontos seguidos da mesma cor
-  const km=[0,0,0,0,0],kwh=[0,0,0,0,0],runs=[],todos=[];let run=null,pg=0,pr=0;L_gLL=null;L_rLL=null;
-  for(let i=1;i<p.length;i++){const a=[p[i-1][1],p[i-1][2]],b=[p[i][1],p[i][2]],dkm=hakm(a,b),dt=p[i][0]-p[i-1][0];
-    if(dkm>2||dt>120||dt<0){run=null;continue}
-    const kw=p[i][4];if(kw==null){run=null;continue}
-    if(p[i][5]&&p[i][5]!=='0'&&p[i][5]!==0){run=null;continue}
-    const c=catKw(kw);km[c]+=dkm;kwh[c]+=Math.abs(kw)*dt/3600;
-    if(-kw>pg){pg=-kw;L_gLL=b}if(kw>pr){pr=kw;L_rLL=b}
-    if(!run||run.c!==c){run={c,ll:[a]};runs.push(run)}run.ll.push(b);todos.push(a,b)}
+  $('m_hint').textContent=p.length?'Cada sentido fica do seu lado da rua: descida e subida da mesma rua aparecem lado a lado. Toque nos botões para ir até o ponto.':dia?'Este dia não tem trajeto com GPS guardado.':(gpsErro?'Toque em Permitir localização e deixe o GPS do aparelho ligado.':'Esperando o GPS do aparelho…');
+  const assin=(dia||'hoje')+'|'+p.length+'|'+L_tema;if(assin===L_assin)return;L_assin=assin;
+  const t=trechos(p),km=t.km,kwh=t.kwh;L_gLL=t.gLL;L_rLL=t.rLL;
   L_pts=p.map(q=>[q[1],q[2]]);
   if(L_cam)L_map.removeLayer(L_cam);L_cam=L.layerGroup().addTo(L_map);
-  L_runs=runs;if(!L_zoomOk){L_map.on('zoomend',desenhaTrilha);L_zoomOk=true}
-  for(const q of p)if(q[5]&&q[5]!=='0'&&q[5]!==0)L.circleMarker([q[1],q[2]],{radius:8,color:'#fff',weight:3,fillColor:MC[0].c,fillOpacity:1,interactive:false}).addTo(L_cam);
-  if(L_gLL&&pg>=6)pino(L_gLL,`${pg.toFixed(0)} kW`,MC[4].c).addTo(L_cam);
-  if(L_rLL&&pr>=3)pino(L_rLL,`+${pr.toFixed(0)} kW`,MC[0].c).addTo(L_cam);
-  if(p.length){const u=p[p.length-1],ll=[u[1],u[2]];if(!L_pos)L_pos=L.marker(ll,{icon:L.divIcon({className:'',html:'<div class="voce"></div>',iconSize:[0,0]}),zIndexOffset:1000}).addTo(L_map);else L_pos.setLatLng(ll)}
+  L_runs=t.runs;if(!L_zoomOk){L_map.on('zoomend',desenhaTrilha);L_zoomOk=true}
+  for(const q of p)if(q[5])L.circleMarker([q[1],q[2]],{radius:8,color:'#fff',weight:3,fillColor:MC[0].c,fillOpacity:1,interactive:false}).addTo(L_cam);
+  if(L_gLL&&t.pg>=6)pino(L_gLL,`${t.pg.toFixed(0)} kW`,MC[4].c).addTo(L_cam);
+  if(L_rLL&&t.pr>=3)pino(L_rLL,`+${t.pr.toFixed(0)} kW`,MC[0].c).addTo(L_cam);
+  if(!dia&&p.length){const u=p[p.length-1],ll=[u[1],u[2]];if(!L_pos)L_pos=L.marker(ll,{icon:L.divIcon({className:'',html:'<div class="voce"></div>',iconSize:[0,0]}),zIndexOffset:1000}).addTo(L_map);else L_pos.setLatLng(ll)}
+  else if(dia&&L_pos){L_map.removeLayer(L_pos);L_pos=null}
   if(!L_init&&L_pts.length){L_map.fitBounds(L_pts,{padding:[40,40],maxZoom:16});L_init=true}
   desenhaTrilha();
-  // painel ao lado
-  const tkm=km.reduce((a,b)=>a+b,0);
+  const tkm=km.reduce((a,b)=>a+b,0),gasto=kwh[1]+kwh[2]+kwh[3]+kwh[4]-kwh[0];
   $('m_km').innerHTML=tkm.toFixed(1)+'<small> km</small>';
-  const gasto=kwh[1]+kwh[2]+kwh[3]+kwh[4]-kwh[0];
   $('m_med').innerHTML=(tkm>0.3&&gasto>0.02)?(tkm/gasto).toFixed(1)+'<small> km/kWh</small>':'—';
   $('m_cats').innerHTML=MC.map((m,i)=>{const pc=tkm>0?km[i]/tkm*100:0;const e=i===0?`+${kwh[i].toFixed(2)}`:kwh[i].toFixed(2);
     return`<div class="cat${km[i]<0.05?' zero':''}"><i style="background:${m.c}"></i><b>${m.n}</b><span class="q">${km[i].toFixed(1)} km</span><span class="d">${m.d}</span><span class="q d">${e} kWh</span><div class="p"><span style="width:${pc.toFixed(1)}%;background:${m.c}"></span></div></div>`}).join('');
-  $('m_pico').innerHTML=pg>0?pg.toFixed(0)+' kW':'—';$('m_bgasto').disabled=!L_gLL;
-  $('m_preg').innerHTML=pr>0?'+'+pr.toFixed(0)+' kW':'—';$('m_breg').disabled=!L_rLL;
+  $('m_pico').innerHTML=t.pg>0?t.pg.toFixed(0)+' kW':'—';$('m_bgasto').disabled=!L_gLL;
+  $('m_preg').innerHTML=t.pr>0?'+'+t.pr.toFixed(0)+' kW':'—';$('m_breg').disabled=!L_rLL;
 }
-// ---- Mapa de todos os dias: cada quadradinho (~45 m, por sentido) mostra a media de todas as passagens.
-// A cor aqui e pelo rendimento (km por kWh), que nao depende da velocidade do dia.
-let L_modo='hoje',L_todos=null,L_cv=null,L_tAssin='',L_tInit=false,L_topo=[],H_d=null,H_t=0;
-const catE=e=>e<=-0.01?0:e<0.09?1:e<0.14?2:e<0.22?3:4;
-const MCD=['devolve energia: descida, freada','rende mais de 11 km por kWh','de 7 a 11 km por kWh','de 4,5 a 7 km por kWh','menos de 4,5 km por kWh'];
-function modoMapa(m){L_modo=m;$('m_hoje').setAttribute('aria-pressed',m==='hoje');$('m_todos').setAttribute('aria-pressed',m==='todos');
-  $('m_dest').hidden=m!=='hoje';$('m_top').hidden=m!=='todos';$('m_kmt').textContent=m==='hoje'?'Rodou hoje':'Dias no mapa';
+
+// ---- Calendario: cada dia com o km rodado e uma faixa na cor do rendimento. Tocar abre o trajeto daquele dia.
+const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+async function calendario(){
+  const h=await pegaHist(),ds=new Map(((h&&h.dias)||[]).filter(d=>d.km>=0.5).map(d=>[d.dia,d])),hj=hojeS();
+  if(!L_dia&&ds.size)L_dia=[...ds.keys()].sort().pop();
+  if(!C_mes){const b=L_dia||hj;C_mes=new Date(+b.slice(0,4),+b.slice(4,6)-1,1)}
+  const y=C_mes.getFullYear(),m=C_mes.getMonth(),n=new Date(y,m+1,0).getDate(),ini=(new Date(y,m,1).getDay()+6)%7;
+  const k=y+'-'+m+'|'+L_dia+'|'+[...ds.values()].map(d=>d.dia+':'+d.km).join();if(k===C_assin)return;C_assin=k;
+  $('c_mes').textContent=MESES[m]+' de '+y;
+  const ag=new Date();$('c_prox').disabled=y*12+m>=ag.getFullYear()*12+ag.getMonth();
+  let s=['seg','ter','qua','qui','sex','sáb','dom'].map(x=>`<span>${x}</span>`).join('')+'<span></span>'.repeat(ini);
+  for(let i=1;i<=n;i++){const id=`${y}${String(m+1).padStart(2,'0')}${String(i).padStart(2,'0')}`,d=ds.get(id);
+    const cor=d&&d.mov>0.05&&d.km>0?MC[catE(d.mov/d.km)].c:null;
+    s+=`<button data-d="${id}" class="${id===hj?'hoje':''}" aria-pressed="${id===L_dia}"${d?'':' disabled'}>${i}${d?`<small>${nf(d.km)} km</small>`:''}${cor?`<i style="background:${cor}"></i>`:''}</button>`}
+  $('c_dias').innerHTML=s;
+  $('c_dias').querySelectorAll('button[data-d]').forEach(b=>b.onclick=()=>{L_dia=b.dataset.d;L_init=false;L_assin='';C_assin='';mapaTick()})}
+$('c_ant').onclick=()=>{if(!C_mes)return;C_mes=new Date(C_mes.getFullYear(),C_mes.getMonth()-1,1);C_assin='';calendario()};
+$('c_prox').onclick=()=>{if(!C_mes)return;C_mes=new Date(C_mes.getFullYear(),C_mes.getMonth()+1,1);C_assin='';calendario()};
+
+// ---- Troca entre Hoje, Calendario e Todos
+function modoMapa(m){const antes=L_modo;L_modo=m;
+  for(const[id,x]of[['m_hoje','hoje'],['m_cal','cal'],['m_todos','todos']])$(id).setAttribute('aria-pressed',m===x);
+  $('m_calbox').hidden=m!=='cal';$('m_dest').hidden=m==='todos';$('m_top').hidden=m!=='todos';
+  $('m_kmt').textContent=m==='hoje'?'Rodou hoje':m==='cal'?'Rodou no dia':'Dias no mapa';
   if(L_map){if(m==='todos'){if(L_trilha){L_map.removeLayer(L_trilha);L_trilha=null}if(L_cam){L_map.removeLayer(L_cam);L_cam=null}}
     else if(L_todos){L_map.removeLayer(L_todos);L_todos=null}}
-  L_assin='';L_tAssin='';guarda('mapa_modo',m);mapaTick()}
-$('m_hoje').onclick=()=>modoMapa('hoje');$('m_todos').onclick=()=>modoMapa('todos');
+  if(antes!==m)L_init=false;L_assin='';L_tAssin='';C_assin='';guarda('mapa_modo',m);mapaTick()}
+$('m_hoje').onclick=()=>modoMapa('hoje');$('m_cal').onclick=()=>modoMapa('cal');$('m_todos').onclick=()=>modoMapa('todos');
 async function pegaHist(){if(H_d&&Date.now()-H_t<15000)return H_d;
   try{const r=await fetch('/historico',{cache:'no-store'});if(!r.ok)throw 0;H_d=await r.json();H_t=Date.now()}catch(e){H_d=null;H_t=Date.now()}return H_d}
+
+// ---- Mapa de todos os dias: cada quadradinho (~45 m, por sentido) mostra a media de todas as passagens.
 async function mapaTodos(){
   const h=await pegaHist();
   if(!h){$('m_hint').textContent='O mapa de todos os dias fica guardado no tablet. Abra o painel pelo tablet.';return}
@@ -1063,7 +1139,6 @@ async function mapaTodos(){
   if(L_todos)L_map.removeLayer(L_todos);L_cv=L_cv||L.canvas({padding:.5});L_todos=L.layerGroup().addTo(L_map);
   const contorno=L_tema==='Light'?'#ffffff':'#0b1622',km=[0,0,0,0,0],linhas=[],tudo=[];
   for(const[la,lo,ux,uy,k,e,dias]of h.cel){if(k<0.015)continue;const cat=catE(e/k);km[cat]+=k;
-    // meio trecho de 24 m na direcao em que andava, 6 m para a direita (mao de direcao)
     const f=111.32*Math.cos(la*Math.PI/180),m=0.024,o=0.006,cla=la-ux*o/111.32,clo=lo+uy*o/f;
     linhas.push({a:[cla-uy*m/111.32,clo-ux*m/f],b:[cla+uy*m/111.32,clo+ux*m/f],cat,op:dias>=3?1:dias===2?.75:.5,k,e,dias,ll:[la,lo]});tudo.push([la,lo])}
   for(const l of linhas)L.polyline([l.a,l.b],{renderer:L_cv,color:contorno,weight:10,opacity:.9*l.op,lineCap:'round',interactive:false}).addTo(L_todos);
@@ -1074,7 +1149,6 @@ async function mapaTodos(){
   $('m_med').innerHTML=tkm>1&&te>0.05?(tkm/te).toFixed(1)+'<small> km/kWh</small>':'—';
   $('m_cats').innerHTML=MC.map((mm,i)=>{const pc=tkm>0?km[i]/tkm*100:0;
     return`<div class="cat${km[i]<0.05?' zero':''}"><i style="background:${mm.c}"></i><b>${mm.n}</b><span class="q">${km[i].toFixed(1)} km</span><span class="d">${MCD[i]}</span><span class="q d">${pc.toFixed(0)}%</span><div class="p"><span style="width:${pc.toFixed(1)}%;background:${mm.c}"></span></div></div>`}).join('');
-  // os lugares que SEMPRE gastam mais ou recuperam mais (2 dias ou mais), um a cada 300 m no minimo
   const escolhe=(l,n)=>{const r=[];for(const x of l){if(r.every(y=>hakm(x.ll,y.ll)>0.3))r.push(x);if(r.length>=n)break}return r};
   const firmes=linhas.filter(l=>l.dias>=2&&l.k>=0.05);
   const gasto=escolhe(firmes.filter(l=>l.e>0).sort((a,b)=>b.e/b.k-a.e/a.k),3),volta=escolhe(firmes.filter(l=>l.e<0).sort((a,b)=>a.e/a.k-b.e/b.k),2);
@@ -1085,6 +1159,24 @@ async function mapaTodos(){
   $('m_top').querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>L_map.flyTo(L_topo[+b.dataset.i].ll,17,{duration:.6}));
   $('m_tudo2').onclick=()=>{if(tudo.length)L_map.flyToBounds(tudo,{padding:[40,40],maxZoom:16,duration:.6})};
 }
+
+// ---- Mapa pequeno da tela Dirigir: segue voce, com o trajeto de hoje pintado pelo gasto
+let M_map=null,M_fundo=null,M_tema='',M_lin=null,M_pos=null,M_assin='',M_segue=true,M_volta=0;
+async function miniTick(){
+  if(aba!=='dirigir'||typeof L==='undefined')return;
+  let d;try{d=await(await fetch('/trajeto',{cache:'no-store'})).json()}catch(e){return}
+  const p=d.pts||[];$('semmapa').hidden=p.length>0;if(!p.length)return;
+  const ul=p[p.length-1],ll=[ul[1],ul[2]];
+  if(!M_map){M_map=L.map('mapa2',{zoomControl:false,attributionControl:false});M_map.setView(ll,15);
+    M_map.on('dragstart zoomstart',()=>{M_segue=false;clearTimeout(M_volta);M_volta=setTimeout(()=>{M_segue=true},20000)})}
+  const[t,u]=urlFundo();if(t!==M_tema){M_tema=t;if(M_fundo)M_fundo.setUrl(u);else M_fundo=L.tileLayer(u,{maxZoom:19,maxNativeZoom:16}).addTo(M_map);M_assin=''}
+  M_map.invalidateSize();
+  if(!M_pos)M_pos=L.marker(ll,{icon:L.divIcon({className:'',html:'<div class="voce"></div>',iconSize:[0,0]}),zIndexOffset:1000}).addTo(M_map);else M_pos.setLatLng(ll);
+  if(M_segue)M_map.panTo(ll,{animate:true});
+  const a=p.length+'|'+M_tema;if(a===M_assin)return;M_assin=a;
+  if(M_lin)M_map.removeLayer(M_lin);M_lin=L.layerGroup().addTo(M_map);const tr=trechos(p),cont=M_tema==='Light'?'#ffffff':'#0b1622';
+  for(const r of tr.runs)L.polyline(r.ll,{color:cont,weight:9,opacity:.9,lineCap:'round',lineJoin:'round',interactive:false}).addTo(M_lin);
+  for(const r of tr.runs)L.polyline(r.ll,{color:MC[r.c].c,weight:5,lineCap:'round',lineJoin:'round',interactive:false}).addTo(M_lin)}
 
 // ---- Dias e previsao
 const SEM=['dom','seg','ter','qua','qui','sex','sáb'];
@@ -1124,7 +1216,6 @@ function rr(g,x,y,w,h,r){if(h<=0)return;r=Math.min(r,h);g.beginPath();g.moveTo(x
 async function prevChip(){const h=await pegaHist(),p=h&&h.prev,c=$('p_chip');
   if(!p||!p.kwh||p.soc_fim==null){c.style.display='none';return}
   c.style.display='inline-block';c.innerHTML=p.aguenta?`Previsão: fecha o dia com <b>${nf(p.soc_fim)}%</b>`:`Previsão: <b style="color:var(--bad)">carregar hoje</b>, sobraria ${nf(p.soc_fim)}%`}
-modoMapa(guarda('mapa_modo')==='todos'?'todos':'hoje');
 let gpsErro='';
 function gpsStart(){
   if(!navigator.geolocation){gpsErro='sem GPS';return}
@@ -1132,7 +1223,7 @@ function gpsStart(){
     fetch('/gps',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({lat:p.coords.latitude,lon:p.coords.longitude,spd:p.coords.speed,acc:p.coords.accuracy})}).catch(()=>{});
   },e=>{gpsErro=e.message||'sem permissão'},{enableHighAccuracy:true,maximumAge:2000,timeout:15000})}catch(e){gpsErro=''+e}
 }
-function desenhar(){if(aba==='mapa')mapaTick();if(aba==='dias')diasTick();if(aba==='consumo')grafico('g1',[[6,'--sub',2],[5,'--real',3.5]]);if(aba==='bateria')grafico('g2',[[2,'--uso',2]],true)}
+function desenhar(){if(aba==='dias')diasTick();if(aba==='consumo')grafico('g1',[[6,'--sub',2],[5,'--real',3.5]]);if(aba==='bateria')grafico('g2',[[2,'--uso',2]],true)}
 let ocupado=false;
 async function tick(){if(ocupado)return;ocupado=true;
   try{const d=await(await fetch('/dados?desde='+ultimoT,{cache:'no-store'})).json();falhas=0;
@@ -1142,8 +1233,9 @@ async function tick(){if(ocupado)return;ocupado=true;
   ocupado=false}
 $('fs').onclick=()=>{const e=document.documentElement;if(!document.fullscreenElement)(e.requestFullscreen||e.webkitRequestFullscreen||(()=>{})).call(e);else(document.exitFullscreen||document.webkitExitFullscreen).call(document)};
 addEventListener('resize',desenhar);
+L_modo=['hoje','cal','todos'].includes(guarda('mapa_modo'))?guarda('mapa_modo'):'hoje';modoMapa(L_modo);
 tema();const ini=guarda('aba');abrir($('t-'+ini)?ini:'dirigir');
-gpsStart();tick();setInterval(tick,500);setInterval(()=>{if(aba==='mapa')mapaTick()},4000);setInterval(prevChip,30000);setTimeout(prevChip,3000);
+gpsStart();tick();setInterval(tick,500);setInterval(()=>{if(aba==='mapa')mapaTick();if(aba==='dirigir')miniTick()},4000);setInterval(prevChip,30000);setTimeout(prevChip,3000);
 </script>
 </body>
 </html>
