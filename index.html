@@ -1094,7 +1094,7 @@ function luzes(){if(!C3)return;$('rua').hidden=$('credito').hidden=!$('c3menu').
     b.lastChild.textContent=doCarro?'pelo carro':n==='farol'?['desligado','baixo','alto'][e.farol]:n==='lanterna'&&!e.lanterna&&e.farol?'com o farol':o?(n==='re'||n==='lanterna'||n==='esq'||n==='dir'||n==='seta'?'ligada':'ligado'):(n==='re'||n==='lanterna'||n==='esq'||n==='dir'?'desligada':'desligado')});
   $('c3aviso').textContent='Acende só no desenho, não no carro de verdade. '+(e.marcha==null?'Ré e freio acendem sozinhos quando o carro informar.':`O carro informa: câmbio ${MARCHA[e.marcha]??'mudando'}, freio ${e.carroFreio?'pisado':'solto'}.`)}
 let vezes3d=0;async function carro3d(){
-  try{const M=await import('./carro3d.js?v=dcb851ed');$('c3').hidden=false;document.querySelector('.cluster').classList.add('tem3d');C3=await M.monta($('c3v'));window.C3=C3}
+  try{const M=await import('./carro3d.js?v=f62272d6');$('c3').hidden=false;document.querySelector('.cluster').classList.add('tem3d');C3=await M.monta($('c3v'));window.C3=C3}
   catch(e){console.warn('3D fora:',e);$('c3').hidden=true;document.querySelector('.cluster').classList.remove('tem3d');C3=null;$('c3v').textContent='';if(vezes3d++<12)setTimeout(carro3d,20000);return}
   try{C3.poe(JSON.parse(guarda('luzes')||'null'))}catch(e){}
   const vista=x=>{C3.raiox(x);guarda('raiox',x?'1':'0');document.querySelectorAll('.c3seg [data-x]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.x==='1')===x))};

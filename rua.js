@@ -1,7 +1,8 @@
 // rua.js - as ruas de verdade em volta do carro (OpenStreetMap, pelo OpenFreeMap, gratis e sem cadastro).
 // Baixa cada pedaco do mapa (uns 2 km) uma vez e guarda no tablet. O carro fica no centro e a cidade gira em volta.
 import * as T from './three.min.js?v=954c1c22';
-import { criaCidade, LARG } from './cidade.js?v=250a2298';
+import { criaCidade, LARG, PREDIOS } from './cidade.js?v=524877d7';
+import { SINAIS } from './sinais.js?v=d683afdb';
 const K = .5, RAIO = 170, Z = 14, N2 = 2 ** Z, VOLTA = 40075016.686;      // K: unidades por metro; RAIO em unidades (340 m)
 const PI = Math.PI, norm = a => { a = (a + PI) % (2 * PI); return (a < 0 ? a + 2 * PI : a) - PI };
 const CLASSE = { motorway: 0, trunk: 0, primary: 1, secondary: 1, tertiary: 2, minor: 3, service: 4 };
@@ -15,7 +16,7 @@ async function leTile(buf) {
   const vi = () => { let r = 0, m = 1, c; do { c = b[p++]; r += (c & 127) * m; m *= 128 } while (c > 127); return r };
   const campos = (fim, f) => { while (p < fim) { const k = vi(), w = k & 7, n = k >> 3; if (w === 0) f(n, vi(), 0); else if (w === 2) { const t = vi(), e = p + t; f(n, p, e); p = e } else { f(n, p, -w); p += w === 5 ? 4 : 8 } } };
   const out = { r: [], n: [], e: [], v: [] };
-  const quero = { transportation: 1, transportation_name: 1, building: 1, landcover: 1, park: 1, water: 1 };
+  const quero = { transportation: 1, transportation_name: 1, building: PREDIOS, landcover: 1, park: 1, water: 1 };
   const camadas = []; campos(b.length, (n0, a, fimL) => camadas.push([a, fimL]));
   let lim = performance.now() + 5; const folga = async () => { if (performance.now() > lim) { await pausa(); lim = performance.now() + 5 } };
   for (const [a, fimL] of camadas) {
@@ -109,7 +110,7 @@ export function criaRua(cena, avisa) {
     for (const r of rs) { yield; r.ed = []; let ant = -1; r.k.forEach((ks, j) => { ks.sort((a, b) => a - b); const [x, z, X, Q] = r.p.slice(2 * j, 2 * j + 4); for (const t of ks) { const n = no(x + (X - x) * t, z + (Q - z) * t); if (ant >= 0 && n !== ant) { const A = nos[ant], B = nos[n], e = { a: ant, b: n, r, o: r.o, len: Math.hypot(B.x - A.x, B.z - A.z), ang: Math.atan2(B.z - A.z, B.x - A.x) }; const i = ed.push(e) - 1; A.e.push(i); B.e.push(i); r.ed.push(e) } ant = n } }) }
     for (const e of ed) for (const n of [e.a, e.b]) { const w = (e.r.rampa ? 3.9 : LARG[e.r.c]) / 2; if (w > nos[n].l) { nos[n].l = w; nos[n].c = e.r.c } }
     for (const n of nos) n.x3 = n.e.filter(i => ed[i].r.c < 4).length >= 3;
-    yield; yield* cid.desenha(rs, ed, nos, sg, gr, x0, z0, { p: eP, t: eT, n: eN }, oc, aF.p); aF.poe(cid.area); yield; poeGeo(pred, eP, eT, eN);
+    yield; yield* cid.desenha(rs, ed, nos, sg, gr, x0, z0, { p: eP, t: eT, n: eN }, oc, aF.p, SINAIS.map(([la, lo, tp, r, ex]) => { const [X, Y] = tileDe(la, lo); return { x: (X - O[0]) * un, z: (Y - O[1]) * un, tp, r, ex } }).filter(q => Math.hypot(q.x - x0, q.z - z0) < RAIO + 6)); aF.poe(cid.area); yield; poeGeo(pred, eP, eT, eN);
     G = { nos, ed, nm }; prox = null; tProx = 0; mundo.visible = ed.length > 0; reta.visible = !mundo.visible; status = ed.length ? 'ok' : 'vazio';
     if (R) refaz(R); if (sim && sim.R) refaz(sim.R);
   }

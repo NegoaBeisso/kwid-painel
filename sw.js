@@ -1,6 +1,6 @@
 ﻿// sw.js - deixa o painel abrir mesmo sem internet. Sempre tenta a versao nova primeiro.
-const CACHE = 'kwid-v202612232106';
-self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './index.html', './manifest.webmanifest', './icon-192.png', './carro3d.js?v=dcb851ed', './rua.js?v=99af8aa5', './cidade.js?v=250a2298', './sensor.js?v=317b9318', './adesivo.png?v=cd59a466', './three.min.js?v=954c1c22', './kwid3d.glb?v=55eb62f8'].map(u => new Request(u, { cache: 'reload' }))))) });
+const CACHE = 'kwid-v202612232145';
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './index.html', './manifest.webmanifest', './icon-192.png', './carro3d.js?v=f62272d6', './rua.js?v=84208380', './cidade.js?v=524877d7', './sinais.js?v=d683afdb', './sensor.js?v=317b9318', './adesivo.png?v=cd59a466', './three.min.js?v=954c1c22', './kwid3d.glb?v=55eb62f8'].map(u => new Request(u, { cache: 'reload' }))))) });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
