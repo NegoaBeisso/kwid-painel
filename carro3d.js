@@ -110,7 +110,7 @@ void main(){vec4 c=texture2D(m,u);if(c.a<.5)discard;
   // ---- textos por cima (carga na bateria, potencia no motor)
   const cv = r.domElement; el.prepend(cv);
   let rua = null, via = { estado: 'gps', rua: '', prox: null }; try { const M = await import('./rua.js?v=84208380'); rua = M.criaRua(cena, v => { via = v }) } catch (e) { via.estado = 'fora'; console.warn('ruas fora:', e) }
-  let viz = null; try { const M = await import('./vizinhos.js?v=a4fb1365'); viz = M.criaVizinhos(cena) } catch (e) { console.warn('vizinhos fora:', e) }   // carros que a camera ve
+  let viz = null; try { const M = await import('./vizinhos.js?v=8b662bc0'); viz = M.criaVizinhos(cena) } catch (e) { console.warn('vizinhos fora:', e) }   // carros que a camera ve
   let calc = null; if (rua && !/[?&]sim=1/.test(location.search)) try { const M = await import('./sensor.js?v=317b9318'); calc = M.criaCalculo((w, dt, q) => { if (!car.re) rua.gira(w, dt, q) }); M.ligaSensor(calc) } catch (e) { console.warn('sensor fora:', e) }
   const rot = c => { const d = document.createElement('div'); d.className = 'c3r ' + c; d.hidden = true; el.append(d); return d }, rBat = rot('bat3'), rMot = rot('mot3'), rEsq = rot('via3'), rDir = rot('via3');
 
