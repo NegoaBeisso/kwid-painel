@@ -110,6 +110,7 @@ void main(){vec4 c=texture2D(m,u);if(c.a<.5)discard;
   // ---- textos por cima (carga na bateria, potencia no motor)
   const cv = r.domElement; el.prepend(cv);
   let rua = null, via = { estado: 'gps', rua: '', prox: null }; try { const M = await import('./rua.js?v=84208380'); rua = M.criaRua(cena, v => { via = v }) } catch (e) { via.estado = 'fora'; console.warn('ruas fora:', e) }
+  let viz = null; try { const M = await import('./vizinhos.js?v=aff3c0e1'); viz = M.criaVizinhos(cena) } catch (e) { console.warn('vizinhos fora:', e) }   // carros que a camera ve
   let calc = null; if (rua && !/[?&]sim=1/.test(location.search)) try { const M = await import('./sensor.js?v=317b9318'); calc = M.criaCalculo((w, dt, q) => { if (!car.re) rua.gira(w, dt, q) }); M.ligaSensor(calc) } catch (e) { console.warn('sensor fora:', e) }
   const rot = c => { const d = document.createElement('div'); d.className = 'c3r ' + c; d.hidden = true; el.append(d); return d }, rBat = rot('bat3'), rMot = rot('mot3'), rEsq = rot('via3'), rDir = rot('via3');
 
@@ -167,7 +168,7 @@ void main(){vec4 c=texture2D(m,u);if(c.a<.5)discard;
       if (!dedos.size) { if (Math.abs(azV) + Math.abs(elV) > .02) { az += azV * dt; elv = lim(elv + elV * dt, .03, 1.38); const f = Math.exp(-dt * 4.2); azV *= f; elV *= f; anda = true } else azV = elV = 0;
         if (solto && (car.vel || 0) > 8 && t - ultToque > 7000) { solto = false; azV = elV = 0; avisaCam() } // andando, a camera volta sozinha para tras do carro
         if (!solto) { const e1 = base === 'tras' ? e + .17 * Math.max(0, Math.log(zoom)) : e; let d = (a - az) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; if (Math.abs(d) + Math.abs(e1 - elv) > .002) { const f = 1 - Math.exp(-dt * 3.4); az += d * f; elv += (e1 - elv) * f; anda = true } } } }
-    const vms = (car.vel ?? (rua ? rua.vel() * 3.6 : 0)) / 3.6; if (rua && rua.anda(dt, car.re ? 0 : vms, dia, cam)) anda = true;
+    const vms = (car.vel ?? (rua ? rua.vel() * 3.6 : 0)) / 3.6; if (rua && rua.anda(dt, car.re ? 0 : vms, dia, cam)) anda = true; if (viz && viz.anda(dt, vms, !raio && base === 'tras', cam)) anda = true;
     { // roda da frente esterca o tanto da curva; a camera chega um pouco depois; a lataria inclina para fora e abaixa a frente na freada
       const m = rua ? rua.movimento() : { v: 0, w: 0, k: 0, ac: 0 }; volante += (lim(Math.atan(2.42 * m.k), -.6, .6) - volante) * Math.min(1, dt * 12); balanco = lim((balanco + m.w * dt) * Math.exp(-dt * 1.5), -.55, .55); if (Math.abs(balanco) < .0008) balanco = 0; else anda = true;
       rola += (lim(-m.v * m.w * .011, -.04, .04) - rola) * Math.min(1, dt * 5); empina += (lim(m.ac * .008, -.022, .022) - empina) * Math.min(1, dt * 4); carro.rotation.set(rola, 0, empina); for (const n in N) if (/^roda/.test(n) && N[n].position.x > .5) { N[n].rotation.order = 'YXZ'; N[n].rotation.y = -volante } }
@@ -214,6 +215,7 @@ void main(){vec4 c=texture2D(m,u);if(c.a<.5)discard;
     gps(p) { if (rua && !(car.re && p.vel < 7)) { if (calc && car.vel == null && p.vel != null) calc.velocidade(p.vel, performance.now()); rua.fix(p); suja = true } }, simula(la, lo) { rua && rua.simula(la, lo) }, velSim: () => rua ? rua.velSim() : null, sensor: () => calc ? calc.estado() : null,
     // velocidade na hora em que o carro responde
     vel(kmh) { car.vel = kmh; if (rua) rua.velo(car.re ? 0 : kmh / 3.6); if (calc && !car.re) calc.velocidade(kmh / 3.6, performance.now()); suja = true }, via: () => via,
+    vizinhos(l) { if (viz) { viz.lista(l); suja = true } }, quemEsta: () => viz ? viz.info() : null,
     raiox(v) { raio = v; ve(v ? 'dentro' : 'tras') }, ativo(v) { ativo = v; if (v) { suja = true; mede() } }, vista: ve,
     vistas: VISTA, info: () => ({ rua: rua && rua.info(), tri: r.info.render.triangles, chamadas: r.info.render.calls, pr, passo, custo }),
     adianta(seg) { for (let i = 0, t = ult; i < seg * 25; i++) desenha(t += 40) }

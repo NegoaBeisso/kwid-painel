@@ -87,7 +87,10 @@ nav button[aria-selected=true]{color:var(--real);background:var(--brilho);font-w
 #rua{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);max-width:calc(100% - 148px);text-align:center;padding:9px 22px;border-radius:20px;background:var(--vidro);border:1px solid var(--borda);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);pointer-events:none}
 #rua b{display:block;font-size:clamp(20px,2.2vw,28px);font-weight:600;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#rua span{font-size:15px;color:var(--sub)}#rua b:empty,#rua span:empty{display:none}
 #credito{position:absolute;right:12px;bottom:4px;font-size:10px;color:var(--sub);opacity:.75;pointer-events:none}
-#c3volta{position:absolute;left:14px;bottom:16px;z-index:3;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;padding:0;background:var(--vidro);border:1px solid var(--borda);color:var(--txt);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}#c3volta[hidden]{display:none}.carro #c3volta svg{width:26px;height:26px;min-height:0;filter:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#c3volta{position:absolute;left:14px;bottom:16px;z-index:3;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;padding:0;background:var(--vidro);border:1px solid var(--borda);color:var(--txt);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}#c3volta[hidden],#olho[hidden]{display:none}.carro #c3volta svg{width:26px;height:26px;min-height:0;filter:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#olho{position:absolute;right:14px;bottom:20px;z-index:3;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;padding:0;background:var(--vidro);border:1px solid var(--borda);color:var(--sub);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}.carro #olho svg{width:28px;height:28px;min-height:0;max-height:none;filter:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#olho[aria-pressed=true]{color:var(--txt);border-color:var(--sub)}#olho[data-e=ok]{color:var(--real);border-color:var(--real)}#olho b{position:absolute;right:-4px;top:-6px;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:var(--real);color:#04110d;font-size:15px;font-weight:600;line-height:24px;text-align:center}#olho b:empty{display:none}
+#olhoaviso{position:absolute;right:14px;bottom:82px;z-index:3;max-width:min(300px,62%);padding:9px 14px;border-radius:14px;background:var(--vidro);border:1px solid var(--borda);font-size:15px;line-height:1.3;text-align:right;pointer-events:none;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}#olhoaviso[hidden]{display:none}
 html{touch-action:pan-x pan-y}
 .c3top{display:none;align-self:center;gap:8px}.tem3d .c3top{display:flex}
 .c3top>*{pointer-events:auto}
@@ -953,6 +956,7 @@ window.addEventListener('DOMContentLoaded', () => {
           <div id="c3v"></div>
           <div id="rua"><b></b><span></span></div><div id="credito">© OpenStreetMap, OpenMapTiles, OpenFreeMap</div>
           <button id="c3volta" hidden aria-label="Voltar a câmera para trás do carro"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4.5h4.5"/></svg></button>
+          <button id="olho" aria-pressed="false" aria-label="Mostrar os carros que a câmera vê"><svg viewBox="0 0 24 24"><path d="M3 8.5a2 2 0 0 1 2-2h8.5a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM15.5 11l5.5-3v8l-5.5-3"/></svg><b></b></button><div id="olhoaviso" role="status" hidden></div>
           <div id="c3menu" hidden>
             <div class="gr">
               <button data-l="drl" style="--cl:#bfe0ff">DRL<small></small></button>
@@ -1217,21 +1221,26 @@ function energia(kw,vel,soc){const k=kw==null?0:kw;
 
 // ---- O Kwid em 3D. Os botoes de luz mexem so no desenho: nada e enviado para o carro.
 let C3=null;const MARCHA={1:'P',2:'R',3:'N',4:'D'};
-function luzes(){if(!C3)return;$('rua').hidden=$('credito').hidden=!$('c3menu').hidden;const e=C3.estado(),liga={drl:e.drl,farol:e.farol>0,lanterna:e.lanterna||e.farol>0,freio:e.freio||e.carroFreio,re:e.re||e.carroRe,esq:e.seta==='esq',dir:e.seta==='dir',alerta:e.seta==='alerta'};
+function luzes(){if(!C3)return;$('rua').hidden=$('credito').hidden=$('olho').hidden=!$('c3menu').hidden;if(!$('c3menu').hidden)$('olhoaviso').hidden=true;const e=C3.estado(),liga={drl:e.drl,farol:e.farol>0,lanterna:e.lanterna||e.farol>0,freio:e.freio||e.carroFreio,re:e.re||e.carroRe,esq:e.seta==='esq',dir:e.seta==='dir',alerta:e.seta==='alerta'};
   document.querySelectorAll('#c3menu [data-l]').forEach(b=>{const n=b.dataset.l,o=!!liga[n],doCarro=(n==='freio'&&e.carroFreio)||(n==='re'&&e.carroRe);b.setAttribute('aria-pressed',o);
     b.lastChild.textContent=doCarro?'pelo carro':n==='farol'?['desligado','baixo','alto'][e.farol]:n==='lanterna'&&!e.lanterna&&e.farol?'com o farol':o?(n==='re'||n==='lanterna'||n==='esq'||n==='dir'||n==='seta'?'ligada':'ligado'):(n==='re'||n==='lanterna'||n==='esq'||n==='dir'?'desligada':'desligado')});
   $('c3aviso').textContent='Acende só no desenho, não no carro de verdade. '+(e.marcha==null?'Ré e freio acendem sozinhos quando o carro informar.':`O carro informa: câmbio ${MARCHA[e.marcha]??'mudando'}, freio ${e.carroFreio?'pisado':'solto'}.`)}
 let vezes3d=0;async function carro3d(){
-  try{const M=await import('./carro3d.js?v=f62272d6');$('c3').hidden=false;document.querySelector('.cluster').classList.add('tem3d');C3=await M.monta($('c3v'));window.C3=C3}
+  try{const M=await import('./carro3d.js?v=a48948c7');$('c3').hidden=false;document.querySelector('.cluster').classList.add('tem3d');C3=await M.monta($('c3v'));window.C3=C3}
   catch(e){console.warn('3D fora:',e);$('c3').hidden=true;document.querySelector('.cluster').classList.remove('tem3d');C3=null;$('c3v').textContent='';if(vezes3d++<12)setTimeout(carro3d,20000);return}
   try{C3.poe(JSON.parse(guarda('luzes')||'null'))}catch(e){}
   const vista=x=>{C3.raiox(x);guarda('raiox',x?'1':'0');document.querySelectorAll('.c3seg [data-x]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.x==='1')===x))};
   document.querySelectorAll('.c3seg [data-x]').forEach(b=>b.onclick=()=>vista(b.dataset.x==='1'));if(guarda('raiox')==='1')vista(true);
-  $('c3luz').onclick=()=>{const m=$('c3menu');m.hidden=!m.hidden;$('c3luz').setAttribute('aria-expanded',!m.hidden);luzes();$('c3v').style.bottom=m.hidden?'':m.offsetHeight-14+'px';$('rua').hidden=$('credito').hidden=!m.hidden};
+  $('c3luz').onclick=()=>{const m=$('c3menu');m.hidden=!m.hidden;$('c3luz').setAttribute('aria-expanded',!m.hidden);luzes();$('c3v').style.bottom=m.hidden?'':m.offsetHeight-14+'px';$('rua').hidden=$('credito').hidden=$('olho').hidden=!m.hidden};
   document.querySelectorAll('#c3menu [data-l]').forEach(b=>b.onclick=()=>{const e=C3.luz(b.dataset.l);guarda('luzes',JSON.stringify({drl:e.drl,farol:e.farol,lanterna:e.lanterna}));luzes()});
   if(/[?&]sim=1/.test(location.search)){const e=/[?&]em=(-?[\d.]+),(-?[\d.]+)/.exec(location.search);C3.simula(e?+e[1]:-23.5668,e?+e[2]:-46.6644)}else if(ultGps)C3.gps(ultGps);
   C3.aoPerder=()=>{C3=window.C3=null;$('c3v').textContent='';carro3d()};C3.aoMexer=m=>{$('c3volta').hidden=!m};$('c3volta').onclick=()=>C3.centra();{const k=C3.camera();$('c3volta').hidden=Math.abs(k.zoom-1)<.06}
-  C3.ativo(aba==='dirigir');luzes()}
+  C3.ativo(aba==='dirigir');luzes();if(!OLHO)ligaOlho()}
+// Carros em volta: o notebook olha a camera e manda so a posicao de cada um (rede do proprio notebook)
+let OLHO=null,olhoT=0;async function ligaOlho(){try{const M=await import('./vizinhos.js?v=aff3c0e1');const b=$('olho'),a=$('olhoaviso');
+  const TX={procurando:'Procurando o notebook. Se o Chrome perguntar, permita o acesso à rede local.',semnote:'Não achei o notebook. Ligue o programa da câmera nele e conecte o tablet na rede dele.',negado:'O Chrome está bloqueando a rede local. Toque no cadeado do endereço e permita.',abrindo:'Abrindo a imagem da câmera',semcamera:'O notebook está ligado, mas sem a imagem da câmera'};
+  OLHO=M.criaOlho(l=>{if(C3)C3.vizinhos(l)},(e,n)=>{b.dataset.e=e;b.lastChild.textContent=e==='ok'&&n?n:'';const t=TX[e]||'';a.textContent=t;a.hidden=!t||!$('c3menu').hidden;clearTimeout(olhoT);if(t)olhoT=setTimeout(()=>{a.hidden=true},e==='procurando'?20000:9000)});
+  const poe=x=>{OLHO.liga(x);b.setAttribute('aria-pressed',x);guarda('olho',x?'1':'0')};b.onclick=()=>poe(!OLHO.ligado());if(guarda('olho')==='1'||/[?&]olho=/.test(location.search))poe(true)}catch(e){console.warn('camera fora:',e);$('olho').hidden=true}}
 // nome da rua e distancia ate a proxima esquina, embaixo do carro
 let ultGps=null;
 window.aoVel=x=>{$('vel').textContent=nf(x);if(C3)C3.vel(x)}; // chamado na hora em que o carro responde, sem esperar a volta da tela
