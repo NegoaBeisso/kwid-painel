@@ -1,8 +1,9 @@
 // rua.js - as ruas de verdade em volta do carro (OpenStreetMap, pelo OpenFreeMap, gratis e sem cadastro).
 // Baixa cada pedaco do mapa (uns 2 km) uma vez e guarda no tablet. O carro fica no centro e a cidade gira em volta.
 import * as T from './three.min.js?v=954c1c22';
+import { criaCidade, LARG } from './cidade.js?v=250a2298';
 const K = .5, RAIO = 170, Z = 14, N2 = 2 ** Z, VOLTA = 40075016.686;      // K: unidades por metro; RAIO em unidades (340 m)
-const LARG = [6.6, 6, 5.4, 4.7, 2.7], PI = Math.PI, norm = a => { a = (a + PI) % (2 * PI); return (a < 0 ? a + 2 * PI : a) - PI };
+const PI = Math.PI, norm = a => { a = (a + PI) % (2 * PI); return (a < 0 ? a + 2 * PI : a) - PI };
 const CLASSE = { motorway: 0, trunk: 0, primary: 1, secondary: 1, tertiary: 2, minor: 3, service: 4 };
 const tileDe = (lat, lon) => [(lon + 180) / 360 * N2, (1 - Math.asinh(Math.tan(lat * PI / 180)) / PI) / 2 * N2];
 
@@ -66,30 +67,10 @@ async function baixa(x, y) {
   } catch (e) { if (g) return leTile(g.b); throw e }
 }
 
-// ------------------------------------------------------------ cores e materiais do chao
-const COR = {
-  noite: { chao: 0x0e1822, borda: [0x5a7086, 0x506478, 0x47596b, 0x3b4b5b, 0x26323e], rua: [0x33434f, 0x2f3d49, 0x2a3743, 0x25313c, 0x1b252e], marca: [0xe9c34a, 0xb9c8d6, 0x8fa6ba], area: [0x15382a, 0x123350], pred: [0x6b859d, 0x22344a] },
-  dia: { chao: 0xd3dbe2, borda: [0x8798a8, 0x94a4b3, 0xa0aebb, 0xadb9c4, 0xc0cad3], rua: [0x66737f, 0x6c7985, 0x74818d, 0x7d8994, 0x98a3ad], marca: [0xffd84d, 0xf4f8fb, 0xe3ebf1], area: [0xb9d3b4, 0xa8cbe2], pred: [0xffffff, 0xc3ced9] }
-};
-const NEVOA = 'float nevoa(vec2 w){return 1.-smoothstep(46.,112.,length(w-vec2(16.,0.)));}';
-function chapado(ordem) {
-  const m = new T.ShaderMaterial({ uniforms: { P: { value: Array.from({ length: 5 }, () => new T.Color()) }, o: { value: 1 } }, blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneMinusSrcAlphaFactor, depthTest: false, depthWrite: false, side: T.DoubleSide,
-    vertexShader: 'attribute float t;varying vec2 w;varying float k;void main(){k=t;vec4 q=modelMatrix*vec4(position,1.);w=q.xz;gl_Position=projectionMatrix*viewMatrix*q;}',
-    fragmentShader: 'uniform vec3 P[5];uniform float o;varying vec2 w;varying float k;' + NEVOA + 'void main(){gl_FragColor=vec4(P[int(k+.5)],o*nevoa(w));}' });
-  const x = new T.Mesh(new T.BufferGeometry(), m); x.renderOrder = ordem; x.frustumCulled = false; return x }
 const poeGeo = (m, p, t, extra) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(p), 3)); g.setAttribute('t', new T.BufferAttribute(new Float32Array(t), 1)); if (extra) g.setAttribute('normal', new T.BufferAttribute(new Float32Array(extra), 3)); m.geometry.dispose(); m.geometry = g };
 
 export function criaRua(cena, avisa) {
-  const mundo = new T.Group(), reta = new T.Group(); cena.add(mundo, reta);
-  const chao = chapado(-30), area = chapado(-29), borda = chapado(-28), rua = chapado(-27), marca = chapado(-26), seta = chapado(-25);
-  const pred = new T.Mesh(new T.BufferGeometry(), new T.ShaderMaterial({ uniforms: { A: { value: new T.Color() }, B: { value: new T.Color() }, s: { value: 1 }, cam: { value: new T.Vector3() } }, transparent: true,
-    vertexShader: 'attribute float t;varying vec3 q;varying vec3 n;varying float k;void main(){k=t;vec4 a=modelMatrix*vec4(position,1.);q=a.xyz;n=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*a;}',
-    fragmentShader: 'uniform vec3 A,B,cam;uniform float s;varying vec3 q;varying vec3 n;varying float k;' + NEVOA + 'void main(){float l=.62+.2*n.x+.14*n.z+.32*max(n.y,0.);vec3 c=mix(B,A,clamp(k*.55+max(n.y,0.)*.55,0.,1.))*mix(1.,clamp(l,.45,1.06),s);float a=nevoa(q.xz)*smoothstep(7.,17.,distance(cam,q))*smoothstep(2.6,5.,length(q.xz*vec2(.7,1.)));if(a<.02)discard;gl_FragColor=vec4(c,a*.94);}' }));
-  pred.frustumCulled = false; pred.renderOrder = -10; mundo.add(area, borda, rua, marca, seta, pred); cena.add(chao); mundo.visible = false;
-  { const p = [], t = []; for (let i = 0; i < 48; i++) { const a = i / 48 * 2 * PI, b = (i + 1) / 48 * 2 * PI; p.push(16, -.01, 0, 16 + 130 * Math.cos(a), -.01, 130 * Math.sin(a), 16 + 130 * Math.cos(b), -.01, 130 * Math.sin(b)); t.push(0, 0, 0) } poeGeo(chao, p, t) }
-  // rua reta de reserva, para quando ainda nao ha GPS
-  const rB = chapado(-28), rR = chapado(-27), rM = chapado(-26); reta.add(rB, rR, rM);
-  { const fx = (p, x0, x1, l, z = 0) => p.push(x0, 0, z - l, x1, 0, z - l, x1, 0, z + l, x0, 0, z - l, x1, 0, z + l, x0, 0, z + l), a = [], b = [], c = []; fx(a, -130, 150, 2.65); fx(b, -130, 150, 2.35); for (let x = -132; x < 150; x += 6) fx(c, x, x + 3, .07); poeGeo(rB, a, Array(6).fill(3)); poeGeo(rR, b, Array(6).fill(3)); poeGeo(rM, c, Array(c.length / 3).fill(0)) }
+  const mundo = new T.Group(); cena.add(mundo); mundo.visible = false; const cid = criaCidade(cena, mundo), { pred, seta, reta } = cid;
 
   // ---- estado
   let O = null, mpt = 1, G = null, centro = null, fila = false, obra = null, tFix = 0, tema = '', ultErro = 0, status = 'gps';
@@ -107,16 +88,16 @@ export function criaRua(cena, avisa) {
     const S = 4096, un = mpt * K, rs = [], nm = [], R2 = RAIO + 6;
     const conv = (t, p) => { const o = new Array(p.length); for (let i = 0; i < p.length; i += 2) { o[i] = (t.i + p[i] / S - O[0]) * un; o[i + 1] = (t.j + p[i + 1] / S - O[1]) * un } return o };
     const perto = p => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < p.length; i += 2) { a = Math.min(a, p[i]); c = Math.max(c, p[i]); b = Math.min(b, p[i + 1]); d = Math.max(d, p[i + 1]) } return a < x0 + R2 && c > x0 - R2 && b < z0 + R2 && d > z0 - R2 };
-    const eP = [], eT = [], eN = [], aP = [], aT = []; let nq = 0; yield;
+    const eP = [], eT = [], eN = [], aF = new cid.Fita(), oc = new Map(); let nq = 0; yield;
     for (const t of tiles.values()) { if (!t) continue;
       for (const r of t.r) { const p = conv(t, r.p); if (perto(p)) rs.push({ ...r, p }) }
       for (const n of t.n) { const p = conv(t, n.p); if (perto(p)) nm.push({ nome: n.nome, p }) }
       for (const [lista, ed] of [[t.v, 0], [t.e, 1]]) for (const f of lista) { if (ed) { if (!(++nq % 300)) yield; if (Math.abs((t.i + f.m[0] / S - O[0]) * un - x0) > R2 + 50 || Math.abs((t.j + f.m[1] / S - O[1]) * un - z0) > R2 + 50) continue } const c = conv(t, f.a[0]); if (!perto(c)) continue; yield; const an = f.a.map((g, i) => i ? conv(t, g) : c);
         if (!f.tri) { const v2 = g => { const o = []; for (let i = 0; i < g.length; i += 2) o.push(new T.Vector2(g[i], g[i + 1])); if (o.length > 3 && o[0].equals(o[o.length - 1])) o.pop(); return o }; const cs = f.a.map(v2); try { f.tri = T.ShapeUtils.triangulateShape(cs[0], cs.slice(1)).flat() } catch (e) { f.tri = [] } f.vs = cs.map(c => c.length) }
         const vs = []; an.forEach((g, i) => { for (let j = 0; j < f.vs[i]; j++) vs.push([g[2 * j], g[2 * j + 1]]) });
-        if (!ed) { for (const i of f.tri) { aP.push(vs[i][0], 0, vs[i][1]); aT.push(f.t) } continue }
-        const h = .5 + Math.min(45, f.h) * .075; for (const i of f.tri) { eP.push(vs[i][0], h, vs[i][1]); eT.push(1); eN.push(0, 1, 0) }
-        an.forEach((g, i) => { const n = f.vs[i]; for (let j = 0; j < n; j++) { const a = [g[2 * j], g[2 * j + 1]], q = (j + 1) % n, b = [g[2 * q], g[2 * q + 1]], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = dz / l, nz = -dx / l; eP.push(a[0], 0, a[1], a[0], h, a[1], b[0], h, b[1], a[0], 0, a[1], b[0], h, b[1], b[0], 0, b[1]); eT.push(0, 1, 1, 0, 1, 0); for (let u = 0; u < 6; u++) eN.push(nx, 0, nz) } }) } }
+        if (!ed) { for (const i of f.tri) aF.v(vs[i][0], vs[i][1], f.t, 0, 0); continue }
+        const h = Math.min(9, .95 + f.h * .2), id = 2 * (Math.abs(Math.round(f.m[0] * 7 + f.m[1] * 13)) % 97); { let a = 1e9, b = 1e9, C = -1e9, d = -1e9; for (const q of vs) { a = Math.min(a, q[0]); C = Math.max(C, q[0]); b = Math.min(b, q[1]); d = Math.max(d, q[1]) } const x = (a + C) / 2, z = (b + d) / 2, k = Math.floor(x / 24) + ',' + Math.floor(z / 24); (oc.get(k) || oc.set(k, []).get(k)).push([x, z, Math.hypot(C - a, d - b) * .42, 1]) } for (const i of f.tri) { eP.push(vs[i][0], h, vs[i][1]); eT.push(id + 1); eN.push(0, 1, 0) }
+        an.forEach((g, i) => { const n = f.vs[i]; for (let j = 0; j < n; j++) { const a = [g[2 * j], g[2 * j + 1]], q = (j + 1) % n, b = [g[2 * q], g[2 * q + 1]], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = dz / l, nz = -dx / l; eP.push(a[0], 0, a[1], a[0], h, a[1], b[0], h, b[1], a[0], 0, a[1], b[0], h, b[1], b[0], 0, b[1]); eT.push(id, id + 1, id + 1, id, id + 1, id); for (let u = 0; u < 6; u++) eN.push(nx, 0, nz) } }) } }
     // cruzamentos: onde duas ruas do mesmo nivel se encontram
     const gr = new Map(), sg = []; rs.forEach((r, i) => { r.k = []; for (let j = 0; j + 3 < r.p.length; j += 2) { r.k.push([0, 1]); const s = { r, j: j / 2, a: r.p[j], b: r.p[j + 1], c: r.p[j + 2], d: r.p[j + 3] }; const n = sg.push(s) - 1;
       for (let u = Math.floor((Math.min(s.a, s.c) - 1) / 24); u <= Math.floor((Math.max(s.a, s.c) + 1) / 24); u++) for (let v = Math.floor((Math.min(s.b, s.d) - 1) / 24); v <= Math.floor((Math.max(s.b, s.d) + 1) / 24); v++) { const q = u + ',' + v; (gr.get(q) || gr.set(q, []).get(q)).push(n) } } });
@@ -128,17 +109,7 @@ export function criaRua(cena, avisa) {
     for (const r of rs) { yield; r.ed = []; let ant = -1; r.k.forEach((ks, j) => { ks.sort((a, b) => a - b); const [x, z, X, Q] = r.p.slice(2 * j, 2 * j + 4); for (const t of ks) { const n = no(x + (X - x) * t, z + (Q - z) * t); if (ant >= 0 && n !== ant) { const A = nos[ant], B = nos[n], e = { a: ant, b: n, r, o: r.o, len: Math.hypot(B.x - A.x, B.z - A.z), ang: Math.atan2(B.z - A.z, B.x - A.x) }; const i = ed.push(e) - 1; A.e.push(i); B.e.push(i); r.ed.push(e) } ant = n } }) }
     for (const e of ed) for (const n of [e.a, e.b]) { const w = (e.r.rampa ? 3.9 : LARG[e.r.c]) / 2; if (w > nos[n].l) { nos[n].l = w; nos[n].c = e.r.c } }
     for (const n of nos) n.x3 = n.e.filter(i => ed[i].r.c < 4).length >= 3;
-    // desenho: borda, asfalto e faixas
-    yield; const bP = [], bT = [], rP = [], rT = [], mP = [], mT = [];
-    const faixa = (P, Tt, e, l, t) => { const A = nos[e.a], B = nos[e.b], nx = -Math.sin(e.ang) * l, nz = Math.cos(e.ang) * l; P.push(A.x + nx, 0, A.z + nz, B.x + nx, 0, B.z + nz, B.x - nx, 0, B.z - nz, A.x + nx, 0, A.z + nz, B.x - nx, 0, B.z - nz, A.x - nx, 0, A.z - nz); for (let i = 0; i < 6; i++) Tt.push(t) };
-    const disco = (P, Tt, n, l, t) => { for (let i = 0; i < 10; i++) { const a = i / 10 * 2 * PI, b = (i + 1) / 10 * 2 * PI; P.push(n.x, 0, n.z, n.x + l * Math.cos(a), 0, n.z + l * Math.sin(a), n.x + l * Math.cos(b), 0, n.z + l * Math.sin(b)); Tt.push(t, t, t) } };
-    const ord = ed.slice().sort((a, b) => a.r.z - b.r.z || b.r.c - a.r.c); for (const e of ord) { const l = (e.r.rampa ? 3.9 : LARG[e.r.c]) / 2; faixa(bP, bT, e, l + .3, e.r.c); faixa(rP, rT, e, l, e.r.c) }
-    yield; for (const n of nos.slice().sort((a, b) => b.c - a.c)) { disco(bP, bT, n, n.l + .3, n.c); disco(rP, rT, n, n.l, n.c) }
-    const quad = (x, z, a, c, l, t, off = 0) => { const dx = Math.cos(a), dz = Math.sin(a), ox = x - dz * off, oz = z + dx * off, nx = -dz * l, nz = dx * l; mP.push(ox + nx, 0, oz + nz, ox + dx * c + nx, 0, oz + dz * c + nz, ox + dx * c - nx, 0, oz + dz * c - nz, ox + nx, 0, oz + nz, ox + dx * c - nx, 0, oz + dz * c - nz, ox - nx, 0, oz - nz); for (let i = 0; i < 6; i++) mT.push(t) };
-    for (const r of rs) { if (r.c > 3) continue; yield; let fase = 0, pro = 9; for (const e of r.ed) { const A = nos[e.a], B = nos[e.b], g0 = A.x3 ? A.l + 1.6 : 0, g1 = e.len - (B.x3 ? B.l + 1.6 : 0), cx = Math.cos(e.ang), cz = Math.sin(e.ang);
-      let s = -fase; for (; s < e.len; s += 5) { const i = Math.max(s, g0), f = Math.min(s + 2.4, g1); if (f - i > .3) { if (!r.o) quad(A.x + cx * i, A.z + cz * i, e.ang, f - i, .07, 0); else if (r.c < 3 && !r.rampa) for (const o of [-1, 1]) quad(A.x + cx * i, A.z + cz * i, e.ang, f - i, .055, 1, o * LARG[r.c] / 6) } } fase = e.len - (s - 5);
-      if (r.o) { let q = pro; for (; q < e.len; q += 22) if (q > g0 + 1.5 && q < g1 - 1.5) { const x = A.x + cx * q, z = A.z + cz * q, d = r.o < 0 ? PI : 0; for (const k of [2.5, -2.5]) quad(x, z, e.ang + d + k, 1.05, .11, 2) } pro = q - e.len } } }
-    yield; poeGeo(borda, bP, bT); poeGeo(rua, rP, rT); poeGeo(marca, mP, mT); poeGeo(area, aP, aT); yield; poeGeo(pred, eP, eT, eN);
+    yield; yield* cid.desenha(rs, ed, nos, sg, gr, x0, z0, { p: eP, t: eT, n: eN }, oc, aF.p); aF.poe(cid.area); yield; poeGeo(pred, eP, eT, eN);
     G = { nos, ed, nm }; prox = null; tProx = 0; mundo.visible = ed.length > 0; reta.visible = !mundo.visible; status = ed.length ? 'ok' : 'vazio';
     if (R) refaz(R); if (sim && sim.R) refaz(sim.R);
   }
@@ -158,7 +129,7 @@ export function criaRua(cena, avisa) {
         return { n, no: G.nos[n], d, esq: q(o => o.rel < -.6), reto: q(o => Math.abs(o.rel) <= .6), dir: q(o => o.rel > .6) } }
       const o = l.sort((p, q) => Math.abs(p.rel) - Math.abs(q.rel))[0]; if (!o) return null; i = o.e; g = o.g; a = o.a; e = G.ed[i]; d += e.len }
     return null }
-  function pintaSetas(p) { const P = [], t = []; if (p) for (const s of [p.esq, p.reto, p.dir]) if (s && s.pode) { const cx = Math.cos(s.a), cz = Math.sin(s.a), r = p.no.l + 1.2, at = (u, v) => P.push(p.no.x + cx * u - cz * v, 0, p.no.z + cz * u + cx * v); at(r, .22); at(r + 2.6, .22); at(r + 2.6, -.22); at(r, .22); at(r + 2.6, -.22); at(r, -.22); at(r + 2.4, .85); at(r + 4.2, 0); at(r + 2.4, -.85); for (let i = 0; i < 9; i++) t.push(0) } poeGeo(seta, P, t) }
+  function pintaSetas(p) { const f = new cid.Fita(); if (p) for (const s of [p.esq, p.reto, p.dir]) if (s && s.pode) { const cx = Math.cos(s.a), cz = Math.sin(s.a), r = (p.no.g || p.no.l) + .5, at = (u, v) => [p.no.x + cx * u - cz * v, p.no.z + cz * u + cx * v]; f.quad(at(r, .2), at(r + 2.2, .2), at(r + 2.2, -.2), at(r, -.2), 0); f.leque(at(r + 3.7, 0), [at(r + 2, .75), at(r + 2, -.75)], 0) } f.poe(seta) }
 
   function posto(lat, lon, ang) { const [x, z] = paraXZ(lat, lon); pos.x = x; pos.z = z; if (ang != null) pos.a = ang; pos.ok = true }
   function origem(lat, lon) { O = tileDe(lat, lon); mpt = VOLTA / N2 * Math.cos(lat * PI / 180); G = null; alvo = null; R = null; P = null; H = null; centro = null; obra = null; tiles.clear(); mundo.visible = false; reta.visible = true }
@@ -263,7 +234,7 @@ export function criaRua(cena, avisa) {
   function anda(dt, vms, dia, cam) { // um quadro. Devolve se algo mudou.
     let mudou = false; const t = performance.now(), tm = dia ? 'dia' : 'noite';
     if (vO && t - vO.t < 1500 && vms > .05 && vO.v > .1) vms = Math.max(0, vO.v + viO * Math.min(.7, (t - vO.t) / 1000 + .12)); if (sim) { simula(dt, /[?&](re|plug)=1/.test(location.search) ? 0 : 11 + 4 * Math.sin(t / 9000)); vms = sim.v } andou = vms;
-    if (tm !== tema) { tema = tm; const c = COR[tm]; const po = (m, l) => l.forEach((x, i) => m.material.uniforms.P.value[i].set(x)); po(chao, [c.chao]); po(area, c.area); for (const m of [borda, rB]) po(m, c.borda); for (const m of [rua, rR]) po(m, c.rua); for (const m of [marca, rM]) po(m, c.marca); po(seta, [dia ? 0x06806b : 0x3fe0bd]); pred.material.uniforms.A.value.set(c.pred[0]); pred.material.uniforms.B.value.set(c.pred[1]); pred.material.uniforms.s.value = dia ? .42 : 1; mudou = true }
+    if (tm !== tema) { tema = tm; cid.tema(dia); mudou = true }
     if (O && pos.ok) { garante(pos.x, pos.z); if ((fila || !centro || Math.hypot(pos.x - centro[0], pos.z - centro[1]) > 42) && [...tiles.values()].some(Boolean)) { if (!obra) { fila = false; centro = [pos.x, pos.z]; obra = constroi(pos.x, pos.z) } }
       if (obra) { const lim = performance.now() + (G ? 5 : 40); let f; do f = obra.next().done; while (!f && performance.now() < lim); if (f) { obra = null; mudou = true } if (f && !R) { const c = casa(pos.x, pos.z, gps && gps.a != null ? gps.a : pos.a, .6); if (c) { poeRota(rotaDe(c)); encosta() } } } }
     if (!mundo.visible) { reta.position.x = ((reta.position.x - vms * K * 1.6 * dt) % 6); mudou = mudou || vms > .2 }
@@ -274,7 +245,7 @@ export function criaRua(cena, avisa) {
         { const b = R.l[pedaco(R, R.s)], s = R.s - b.S; alvo = { e: b.e, g: b.g, s, r: b.r, a: b.a, x: b.x + Math.cos(b.a) * s, z: b.z + Math.sin(b.a) * s } } }
       const c = Math.cos(pos.a), s = Math.sin(pos.a); mundo.rotation.y = pos.a; mundo.position.set(-(pos.x * c + pos.z * s), 0, -(-pos.x * s + pos.z * c));
       if (t > tProx || (prox && alvo && prox.d < 2)) { tProx = t + 350; const p = esquina(), n0 = prox && prox.n; prox = p; if ((p && p.n) !== n0) { pintaSetas(p); mudou = true } if (alvo && alvo.e >= 0) nomeAt = nomeEm(alvo.x, alvo.z, alvo.a) || nomeAt; else nomeAt = '' } }
-    pred.material.uniforms.cam.value.copy(cam.position);
+    
     const e = mundo.visible ? (!sim && t - tFix > 20000 ? 'perdido' : 'ok') : !O ? 'gps' : status === 'internet' ? 'internet' : status === 'vazio' ? 'vazio' : 'carregando';
     avisa({ estado: e, rua: mundo.visible ? nomeAt : '', giro: t - tGiro < 1500 && giroBom, prox: prox && { m: prox.d / K, no: prox.no, esq: prox.esq, reto: prox.reto, dir: prox.dir } });
     return mudou }
@@ -289,5 +260,5 @@ export function criaRua(cena, avisa) {
     const e = () => (Math.random() - .5) * 7 * K, X = O[0] + (q.x + e()) / K / mpt, Y = O[1] + (q.z + e()) / K / mpt;
     fix({ lon: X / N2 * 360 - 180, lat: Math.atan(Math.sinh(PI * (1 - 2 * Y / N2))) * 180 / PI, vel: sim.v, rumo: ((a + PI / 2) * 180 / PI + 360) % 360, acc: 5, t: Date.now() }) }
   try { const u = JSON.parse(localStorage.getItem('kwid_ult') || 'null'); if (u && !/[?&]sim=1/.test(location.search)) { origem(u[0], u[1]); posto(u[0], u[1], u[2]); pos.lembra = true } } catch (e) {}
-  return { fix, anda, gira, velo, movimento: () => ({ v: andou, w: vd ? kv * vd : 0, k: kv, ac: vO && performance.now() - vO.t < 1500 ? viO : 0 }), deuRe: () => { sentido = false; H = null }, velSim: () => sim ? sim.v : null, simula: (la, lo) => { if (!sim) { O = null; pos.ok = false; sim = { la, lo, t: 0, v: 0 } } }, vel: () => { const s = (performance.now() - tFix) / 1000; return s < 6 ? (vGps < .4 ? vGps : Math.max(0, vGps + aGps * Math.min(1.6, s + .5))) : 0 }, mundo, info: () => ({ O, mpt, status, nos: G && G.nos.length, ed: G && G.ed.length, pos: { ...pos }, sim: sim && [sim.x, sim.z, sim.a], alvo: alvo && [alvo.x, alvo.z, alvo.a], mov: R && { fim: fimR(), ar: P && corpo(P, R.s), s: R.s, sd, vd, kv, H, wg, vies, sinal, giroBom, fora: P && Math.hypot(pos.x - ponto(P, sd).x, pos.z - ponto(P, sd).z) }, tri: [borda, rua, marca, area, pred].map(m => m.geometry.attributes.position ? m.geometry.attributes.position.count / 3 : 0) }) };
+  return { fix, anda, gira, velo, ceu: cam => cid.quadro(cam, mundo.visible ? pos.a : 0), luz: () => mundo.visible ? cid.luz(pos.x, pos.z) : 0, movimento: () => ({ v: andou, w: vd ? kv * vd : 0, k: kv, ac: vO && performance.now() - vO.t < 1500 ? viO : 0 }), deuRe: () => { sentido = false; H = null }, velSim: () => sim ? sim.v : null, simula: (la, lo) => { if (!sim) { O = null; pos.ok = false; sim = { la, lo, t: 0, v: 0 } } }, vel: () => { const s = (performance.now() - tFix) / 1000; return s < 6 ? (vGps < .4 ? vGps : Math.max(0, vGps + aGps * Math.min(1.6, s + .5))) : 0 }, mundo, info: () => ({ O, mpt, status, nos: G && G.nos.length, ed: G && G.ed.length, pos: { ...pos }, sim: sim && [sim.x, sim.z, sim.a], alvo: alvo && [alvo.x, alvo.z, alvo.a], mov: R && { fim: fimR(), ar: P && corpo(P, R.s), s: R.s, sd, vd, kv, H, wg, vies, sinal, giroBom, fora: P && Math.hypot(pos.x - ponto(P, sd).x, pos.z - ponto(P, sd).z) }, cid: cid.info() }) };
 }

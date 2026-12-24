@@ -78,15 +78,17 @@ nav button[aria-selected=true]{color:var(--real);background:var(--brilho);font-w
 .tem3d .topo3{width:100%;display:flex;align-items:flex-end;justify-content:space-between;padding:4px 26px 0;gap:12px}.tem3d .velo,.tem3d .pot{min-width:128px}
 .tem3d .velo{margin:0;display:flex;align-items:baseline;gap:8px}.tem3d #vel{font-size:clamp(72px,min(9vw,15vh),124px);line-height:.95}
 .tem3d .pot{margin:0 0 8px;flex-direction:column;align-items:flex-end;gap:2px}.tem3d #kw{line-height:1}
-.tem3d .carro{margin:0;position:absolute;inset:0;z-index:0}.tem3d .carro::before{content:'';position:absolute;z-index:1;left:0;right:0;top:0;height:min(230px,40%);background:linear-gradient(var(--ceu) 25%,transparent);pointer-events:none}.tem3d #rua,.tem3d #c3menu,.tem3d .c3r{z-index:2}.cluster.tem3d{position:relative}.tem3d .pm,.tem3d .topo3,.tem3d .c3top{position:relative;z-index:1;pointer-events:none}.tem3d .carro>svg{display:none}
+.tem3d .carro{margin:0;position:absolute;inset:0;z-index:0}.tem3d .carro::before{content:'';position:absolute;z-index:1;left:0;right:0;top:0;height:min(236px,40%);background:linear-gradient(var(--ceu),color-mix(in srgb,var(--ceu) 72%,transparent) 48%,transparent);pointer-events:none}.tem3d #rua,.tem3d #c3menu,.tem3d .c3r{z-index:2}.cluster.tem3d{position:relative}.tem3d .pm,.tem3d .topo3,.tem3d .c3top{position:relative;z-index:1;pointer-events:none}.tem3d .carro>svg{display:none}
 #c3{position:absolute;inset:0;overflow:hidden}
 #c3v{position:absolute;inset:0;overflow:hidden}
 #c3 canvas{position:absolute;inset:0;touch-action:none;cursor:grab}
 .c3r{position:absolute;left:0;top:0;pointer-events:none;font-weight:600;font-size:24px;padding:2px 10px;border-radius:10px;background:rgba(4,10,16,.72);color:#fff;white-space:nowrap}.c3r:empty{display:none}
 .via3{font-size:18px;font-weight:600;padding:6px 14px;border-radius:12px;background:#0b6b4f;box-shadow:0 0 0 2px rgba(255,255,255,.85) inset,0 8px 20px rgba(0,0,0,.35);max-width:min(290px,38%);display:flex;gap:10px;align-items:center}.via3 b{overflow:hidden;text-overflow:ellipsis;font-weight:600}.via3 i{font-style:normal;font-size:22px;line-height:1}.via3.nao{background:#56616c}.via3.nao b::after{content:'contramão';display:block;font-size:13px;font-weight:400;line-height:1.1}
-#rua{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);max-width:calc(100% - 32px);text-align:center;padding:9px 22px;border-radius:20px;background:var(--vidro);border:1px solid var(--borda);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);pointer-events:none}
+#rua{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);max-width:calc(100% - 148px);text-align:center;padding:9px 22px;border-radius:20px;background:var(--vidro);border:1px solid var(--borda);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);pointer-events:none}
 #rua b{display:block;font-size:clamp(20px,2.2vw,28px);font-weight:600;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#rua span{font-size:15px;color:var(--sub)}#rua b:empty,#rua span:empty{display:none}
 #credito{position:absolute;right:12px;bottom:4px;font-size:10px;color:var(--sub);opacity:.75;pointer-events:none}
+#c3volta{position:absolute;left:14px;bottom:16px;z-index:3;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;padding:0;background:var(--vidro);border:1px solid var(--borda);color:var(--txt);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}#c3volta[hidden]{display:none}.carro #c3volta svg{width:26px;height:26px;min-height:0;filter:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+html{touch-action:pan-x pan-y}
 .c3top{display:none;align-self:center;gap:8px}.tem3d .c3top{display:flex}
 .c3top>*{pointer-events:auto}
 .c3seg{display:flex;padding:4px;border-radius:999px;background:var(--vidro);border:1px solid var(--borda)}
@@ -822,6 +824,7 @@ window.addEventListener('DOMContentLoaded', () => {
         <div id="c3" hidden>
           <div id="c3v"></div>
           <div id="rua"><b></b><span></span></div><div id="credito">© OpenStreetMap, OpenMapTiles, OpenFreeMap</div>
+          <button id="c3volta" hidden aria-label="Voltar a câmera para trás do carro"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4.5h4.5"/></svg></button>
           <div id="c3menu" hidden>
             <div class="gr">
               <button data-l="drl" style="--cl:#bfe0ff">DRL<small></small></button>
@@ -1091,14 +1094,15 @@ function luzes(){if(!C3)return;$('rua').hidden=$('credito').hidden=!$('c3menu').
     b.lastChild.textContent=doCarro?'pelo carro':n==='farol'?['desligado','baixo','alto'][e.farol]:n==='lanterna'&&!e.lanterna&&e.farol?'com o farol':o?(n==='re'||n==='lanterna'||n==='esq'||n==='dir'||n==='seta'?'ligada':'ligado'):(n==='re'||n==='lanterna'||n==='esq'||n==='dir'?'desligada':'desligado')});
   $('c3aviso').textContent='Acende só no desenho, não no carro de verdade. '+(e.marcha==null?'Ré e freio acendem sozinhos quando o carro informar.':`O carro informa: câmbio ${MARCHA[e.marcha]??'mudando'}, freio ${e.carroFreio?'pisado':'solto'}.`)}
 let vezes3d=0;async function carro3d(){
-  try{const M=await import('./carro3d.js?v=5e3427a3');$('c3').hidden=false;document.querySelector('.cluster').classList.add('tem3d');C3=await M.monta($('c3v'));window.C3=C3}
-  catch(e){console.warn('3D fora:',e);$('c3').hidden=true;document.querySelector('.cluster').classList.remove('tem3d');C3=null;$('c3v').textContent='';if(vezes3d++<4)setTimeout(carro3d,20000);return}
+  try{const M=await import('./carro3d.js?v=dcb851ed');$('c3').hidden=false;document.querySelector('.cluster').classList.add('tem3d');C3=await M.monta($('c3v'));window.C3=C3}
+  catch(e){console.warn('3D fora:',e);$('c3').hidden=true;document.querySelector('.cluster').classList.remove('tem3d');C3=null;$('c3v').textContent='';if(vezes3d++<12)setTimeout(carro3d,20000);return}
   try{C3.poe(JSON.parse(guarda('luzes')||'null'))}catch(e){}
   const vista=x=>{C3.raiox(x);guarda('raiox',x?'1':'0');document.querySelectorAll('.c3seg [data-x]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.x==='1')===x))};
   document.querySelectorAll('.c3seg [data-x]').forEach(b=>b.onclick=()=>vista(b.dataset.x==='1'));if(guarda('raiox')==='1')vista(true);
   $('c3luz').onclick=()=>{const m=$('c3menu');m.hidden=!m.hidden;$('c3luz').setAttribute('aria-expanded',!m.hidden);luzes();$('c3v').style.bottom=m.hidden?'':m.offsetHeight-14+'px';$('rua').hidden=$('credito').hidden=!m.hidden};
   document.querySelectorAll('#c3menu [data-l]').forEach(b=>b.onclick=()=>{const e=C3.luz(b.dataset.l);guarda('luzes',JSON.stringify({drl:e.drl,farol:e.farol,lanterna:e.lanterna}));luzes()});
   if(/[?&]sim=1/.test(location.search)){const e=/[?&]em=(-?[\d.]+),(-?[\d.]+)/.exec(location.search);C3.simula(e?+e[1]:-23.5668,e?+e[2]:-46.6644)}else if(ultGps)C3.gps(ultGps);
+  C3.aoPerder=()=>{C3=window.C3=null;$('c3v').textContent='';carro3d()};C3.aoMexer=m=>{$('c3volta').hidden=!m};$('c3volta').onclick=()=>C3.centra();{const k=C3.camera();$('c3volta').hidden=Math.abs(k.zoom-1)<.06}
   C3.ativo(aba==='dirigir');luzes()}
 // nome da rua e distancia ate a proxima esquina, embaixo do carro
 let ultGps=null;
