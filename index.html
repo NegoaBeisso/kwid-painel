@@ -163,6 +163,7 @@ td{padding:9px 14px 9px 0;border-top:1px solid var(--linha)}td small{color:var(-
 .prev{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:end}
 .prev .grande{font-size:clamp(64px,9vw,120px);font-weight:600;line-height:.9;color:var(--real);letter-spacing:-.02em;text-shadow:0 0 40px var(--brilho)}
 .prev .grande small{font-size:.26em;color:var(--sub);font-weight:400;margin-left:8px;letter-spacing:0;text-shadow:none}
+#p_vazio:not(:empty){margin-bottom:12px}.prev .grande{padding-bottom:.14em}
 .prev .fim{font-size:clamp(44px,5.6vw,72px);font-weight:600;line-height:1}
 .prev .fim small{font-size:.4em;color:var(--sub);font-weight:400;margin-left:6px}
 .aprende{height:8px;border-radius:4px;background:var(--linha);overflow:hidden;margin-top:12px}.aprende i{display:block;height:100%;background:var(--real)}
@@ -261,37 +262,98 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const hoje = (d = new Date()) => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
 const R = (x, d) => x == null || !isFinite(x) ? null : Math.round(x * 10 ** d) / 10 ** d;
 
-// ------------------------------------------------------------ contas (copia do calculo.ps1)
-const JANELA_KM = 10, MIN_KM = 3, PARADA_LONGA = 180, RITMO_S = 60;
+// ------------------------------------------------------------ contas
+// Duas contas andam juntas:
+//  1) potencia x tempo (hv x corrente): diz ONDE e COMO gastou (andando, parado, freada, faixa de velocidade);
+//  2) contador de energia da propria bateria (22320C): diz QUANTO gastou de verdade. E ele que vale no total,
+//     porque nao perde nada quando o painel fica fechado ou sem ler: a diferenca aparece na leitura seguinte.
+// Conferido com o dia gravado em 14/12/2026 (122 km): a conta 1 da uns 5% a mais que a 2; "fat" acerta isso.
+// Autonomia real = energia que resta / consumo dos ultimos 20 km COM as paradas, misturado com a media dos seus dias.
+// No mesmo dia gravado: a conta de antes errava 21% em media (ate 72%); esta erra uns 10% (ate 33%).
+const JANELA_KM = 20, PESO_KM = 40, PARADA_LONGA = 180, RITMO_S = 60, ACOMODA = 60, CONS_PADRAO = 0.14, VER = 2;
 function novoCalc() {
-  return { dia: '', t: 0, vel: 0, kw: 0, km: 0, kwhMov: 0, kwhParado: 0, regen: 0, sMov: 0, sParado: 0, velMax: 0,
-    jan: [], janKm: 0, janKwh: 0, rit: [], ritKm: 0, ritKwh: 0, parada: 0, pend: 0, paradoKw: null,
+  return { ver: VER, dia: '', t: 0, vel: 0, kw: 0, km: 0, kwhMov: 0, kwhParado: 0, regen: 0, sMov: 0, sParado: 0, velMax: 0,
+    rit: [], ritKm: 0, ritKwh: 0, parada: 0, pend: 0, paradoKw: null,
     real: null, agora: null, consumo: null, fxKm: [0,0,0,0], fxKwh: [0,0,0,0], fxS: [0,0,0,0],
-    forte: false, nForte: 0, sForte: 0, kwhForte: 0 };
+    forte: false, nForte: 0, sForte: 0, kwhForte: 0,
+    // caixa da bateria: ultima energia/odometro lidos, gasto do dia pelo contador, pedacos sem leitura
+    eU: null, oU: null, susT: 0, cgS: 0, bat: 0, vaoKm: 0, vaoKwh: 0, carga: 0, hora: new Array(24).fill(0), vao: null, pendDia: null,
+    kmTot: 0, intTot: 0, fi: 0, fb: 0, media: CONS_PADRAO, jan: [], janKm: 0, janKwh: 0, wK: 0, wE: 0 };
 }
 function resetDia(c, dia) {
   Object.assign(c, { dia, km: 0, kwhMov: 0, kwhParado: 0, regen: 0, sMov: 0, sParado: 0, velMax: 0,
-    fxKm: [0,0,0,0], fxKwh: [0,0,0,0], fxS: [0,0,0,0], forte: false, nForte: 0, sForte: 0, kwhForte: 0 });
+    fxKm: [0,0,0,0], fxKwh: [0,0,0,0], fxS: [0,0,0,0], forte: false, nForte: 0, sForte: 0, kwhForte: 0,
+    bat: 0, vaoKm: 0, vaoKwh: 0, carga: 0, hora: new Array(24).fill(0) });
 }
-function amostra(c, t, dia, vel, kw, energia, autonomia, plugue, maxVao = 30) {
-  if (vel == null || kw == null) return;
-  if (c.dia !== dia) resetDia(c, dia);
+const limita = (x, a, b) => Math.max(a, Math.min(b, x));
+// quanto a conta 1 precisa ser corrigida para bater com o contador da bateria (aprende rodando)
+const fator = c => limita((0.95 * 15 + c.fb) / (15 + c.fi), 0.75, 1.15);
+// Carro dormindo: a central responde lixo (carga 0 ou 100%, 28 kWh, autonomia 1023). Essa leitura nao entra em conta nenhuma.
+const boa = v => v.hv >= 150 && v.soc > 0 && v.energia > 0 && v.autonomia !== 1023;
+const diaNum = s => Date.UTC(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8)) / 864e5;
+function gasta(c, t, kwh, km) {          // soma no perfil do dia (por hora) e na janela da autonomia
+  c.hora[new Date(t * 1000).getHours()] += kwh; c.wE += kwh; c.wK += km;
+}
+function fechaVao(c, t, dia, v, od) {
+  const g0 = c.vao, f = fator(c), depois = g0.i * f, bruto = g0.e - v.energia - depois;
+  let dk = Math.max(0, od - g0.o - (c.kmTot - g0.k)), g = bruto, est = false;
+  if (dk < 1) dk = 0;                                         // o odometro so conta de 1 em 1 km
+  if (g < -0.1 || (dk >= 3 && g / dk < 0.07)) { est = true; g = dk * c.media }   // carregou no meio
+  g = Math.max(0, g);
+  c.bat += depois; gasta(c, t, depois, 0);
+  c.vao = null; c.eU = v.energia;
+  const pulo = g0.dia ? diaNum(dia) - diaNum(g0.dia) : 0;
+  if (pulo > 1) return;                                       // varios dias sem painel: nao da para saber de que dia e
+  if (pulo === 1 && dk > 10) { c.pendDia = { dia: g0.dia, km: dk, kwh: g }; return }     // rodou ontem, depois que o painel fechou
+  c.vaoKm += dk; c.vaoKwh += g; if (est) c.carga += Math.max(0, g - bruto);
+  if (est || dk < 1) c.hora[new Date(t * 1000).getHours()] += g; else gasta(c, t, g, dk);
+}
+function caixa(c, t, dia, diaAntes, dt, dkwh, v, kw, maxVao) {
+  const od = v.odometro > 0 ? v.odometro : c.oU;
+  c.cgS = v.vel < 0.5 && kw > 0.5 ? (dt > 0 && dt <= maxVao ? c.cgS + dt : 0) : 0;
+  const carreg = !!v.plugue || c.cgS > 20;
+  if (c.eU == null) { c.eU = v.energia; c.oU = od; return }
+  if (dt > maxVao || dt < 0) {
+    if (!c.vao) c.vao = { e: c.eU, o: c.oU || od, dia: diaAntes, k: c.kmTot, i: 0 };
+    c.vao.t = t;
+  }
+  if (c.vao) {
+    // logo que volta a ler, energia e odometro ainda podem ser os de antes: espera 1 minuto para comparar
+    if (!carreg) c.vao.i += dkwh;
+    if (t >= c.vao.t + ACOMODA) fechaVao(c, t, dia, v, od);
+    if (od) c.oU = od;
+    return;
+  }
+  c.oU = od;
+  const de = c.eU - v.energia;
+  if (Math.abs(de) > 0.6) {                                   // pulo grande sem motivo: so aceita se continuar assim
+    if (!c.susT) c.susT = t;
+    if (t - c.susT > 90) { c.eU = v.energia; c.susT = 0 }
+    return;
+  }
+  c.susT = 0; c.eU = v.energia;
+  if (!carreg) { c.fi += dkwh; c.fb += de; if (c.fi > 120) { c.fi /= 2; c.fb /= 2 } }
+  if (carreg && de < 0) c.carga -= de; else if (de) { c.bat += de; gasta(c, t, de, 0) }
+}
+function amostra(c, t, dia, v, kw, maxVao = 30) {
+  const vel = v.vel;
+  if (vel == null || kw == null || !boa(v)) return;
+  const diaAntes = c.dia; if (c.dia !== dia) resetDia(c, dia);
   const dt = t - c.t, velMed = (vel + c.vel) / 2, kwMed = (kw + c.kw) / 2;
   c.t = t; c.vel = vel; c.kw = kw;
-  if (dt > 0 && dt <= maxVao && !plugue) {
-    const dkm = velMed * dt / 3600, dkwh = -kwMed * dt / 3600;
+  let kwhAgora = 0;
+  if (dt > 0 && dt <= maxVao && !v.plugue) {
+    const dkm = velMed * dt / 3600, dkwh = -kwMed * dt / 3600; kwhAgora = dkwh;
+    c.intTot += dkwh;
     if (dkwh < 0 && velMed >= 1.5) c.regen -= dkwh;
     if (vel > c.velMax) c.velMax = vel;
     const fx = velMed < 1.5 ? 0 : velMed < 30 ? 1 : velMed < 60 ? 2 : 3;
     c.fxKm[fx] += dkm; c.fxKwh[fx] += dkwh; c.fxS[fx] += dt;
     if (-kwMed >= 20) { if (!c.forte) c.nForte++; c.forte = true; c.sForte += dt; c.kwhForte += dkwh } else c.forte = false;
     if (velMed >= 1.5) {
-      let extra = 0;
-      if (c.parada > 0 && c.parada <= PARADA_LONGA) { extra = c.pend; c.kwhMov += extra }
+      if (c.parada > 0 && c.parada <= PARADA_LONGA) c.kwhMov += c.pend;
       c.parada = 0; c.pend = 0; c.paradoKw = null;
-      c.km += dkm; c.kwhMov += dkwh; c.sMov += dt;
-      c.jan.push([dkm, dkwh + extra]); c.janKm += dkm; c.janKwh += dkwh + extra;
-      while (c.jan.length > 1 && (c.janKm - c.jan[0][0]) >= JANELA_KM) { const x = c.jan.shift(); c.janKm -= x[0]; c.janKwh -= x[1] }
+      c.km += dkm; c.kmTot += dkm; c.wK += dkm; c.kwhMov += dkwh; c.sMov += dt;
       c.rit.push([t, dkm, dkwh]); c.ritKm += dkm; c.ritKwh += dkwh;
     } else {
       const antes = c.parada; c.parada += dt; c.pend += dkwh; c.sParado += dt;
@@ -300,29 +362,37 @@ function amostra(c, t, dia, vel, kw, energia, autonomia, plugue, maxVao = 30) {
       c.paradoKw = c.paradoKw == null ? -kwMed : c.paradoKw + a * (-kwMed - c.paradoKw);
     }
   }
-  while (c.rit.length && c.rit[0][0] < t - RITMO_S) { const x = c.rit.shift(); c.ritKm -= x[1]; c.ritKwh -= x[2] }
-  c.real = null; c.agora = null; c.consumo = null;
-  if (energia > 0) {
-    const base = autonomia > 5 ? energia / autonomia : 0.13;
-    const falta = Math.max(0, MIN_KM - c.janKm);
-    c.consumo = Math.max(0.06, (c.janKwh + base * falta) / Math.max(0.001, c.janKm + falta));
-    c.real = energia / c.consumo;
-    if (c.ritKm >= 0.15) c.agora = energia / Math.max(0.06, c.ritKwh / c.ritKm);
+  caixa(c, t, dia, diaAntes, dt, kwhAgora, v, kw, maxVao);
+  if (c.wK >= 0.5) {
+    c.jan.push([R(c.wK, 4), R(c.wE, 4)]); c.janKm += c.wK; c.janKwh += c.wE; c.wK = 0; c.wE = 0;
+    while (c.jan.length > 1 && c.janKm - c.jan[0][0] >= JANELA_KM) { const x = c.jan.shift(); c.janKm -= x[0]; c.janKwh -= x[1] }
   }
+  while (c.rit.length && c.rit[0][0] < t - RITMO_S) { const x = c.rit.shift(); c.ritKm -= x[1]; c.ritKwh -= x[2] }
+  c.consumo = Math.max(0.07, (c.janKwh + c.wE + c.media * PESO_KM) / (c.janKm + c.wK + PESO_KM));
+  c.real = v.energia / c.consumo;
+  c.agora = c.ritKm >= 0.15 ? v.energia / Math.max(0.06, c.ritKwh * fator(c) / c.ritKm) : null;
+}
+// gasto do dia pelo contador da bateria, repartido nas partes medidas pela potencia
+function partes(c) {
+  const pend = c.parada > 0 && c.parada <= PARADA_LONGA ? c.pend : 0;
+  const bat = c.bat + (c.vao ? c.vao.i * fator(c) : 0), soma = c.kwhMov + c.kwhParado + pend;
+  const f = soma > 0.3 ? limita(bat / soma, 0.6, 1.2) : fator(c);
+  return { f, km: c.km + c.vaoKm, kwh: Math.max(0, bat + c.vaoKwh), mov: (c.kwhMov + pend) * f, parado: c.kwhParado * f, regen: c.regen * f };
 }
 function resumo(c, energia, soc) {
   const res = c.consumo && soc > 0 && energia > 0 ? Math.max(0, energia * (1 - 10 / soc)) / c.consumo : null;
-  const pk = c.parada >= 20 && c.paradoKw != null ? c.paradoKw : null;
+  const pk = c.parada >= 20 && c.paradoKw != null ? c.paradoKw : null, q = partes(c);
   return {
     real: R(c.real, 0), agora: R(c.agora, 0), ate10: R(res, 0), kmkwh: c.consumo ? R(1 / c.consumo, 1) : null,
-    janela_km: R(c.janKm, 1), parado_kw: R(pk, 2), parado_kmh: pk != null && c.consumo ? R(pk / c.consumo, 1) : null,
-    dia_km: R(c.km, 1), dia_kwh: R(c.kwhMov + c.kwhParado, 2), dia_mov: R(c.kwhMov, 2), dia_parado: R(c.kwhParado, 2),
-    dia_regen: R(c.regen, 2), dia_kmkwh: c.km >= 1 && c.kwhMov > 0 ? R(c.km / c.kwhMov, 1) : null,
+    janela_km: R(c.janKm + c.wK, 1), parado_kw: R(pk, 2), parado_kmh: pk != null && c.consumo ? R(pk / c.consumo, 1) : null,
+    dia_km: R(q.km, 1), dia_kwh: R(q.kwh, 2), dia_mov: R(q.mov, 2), dia_parado: R(q.parado, 2),
+    dia_vao: R(c.vaoKwh, 2), dia_vao_km: R(c.vaoKm, 0), dia_carga: R(c.carga, 1),
+    dia_regen: R(q.regen, 2), dia_kmkwh: c.km >= 1 && q.mov > 0 ? R(c.km / q.mov, 1) : null,
     dia_min_mov: R(c.sMov / 60, 0), dia_min_par: R(c.sParado / 60, 0), vel_max: R(c.velMax, 0),
     vel_med: c.sMov > 60 ? R(c.km / c.sMov * 3600, 0) : null,
-    fx: [0,1,2,3].map(i => ({ km: R(c.fxKm[i], 1), kwh: R(c.fxKwh[i], 2), min: R(c.fxS[i] / 60, 0),
-      kmkwh: c.fxKm[i] >= 0.5 && c.fxKwh[i] > 0.02 ? R(c.fxKm[i] / c.fxKwh[i], 1) : null })),
-    forte_n: c.nForte, forte_min: R(c.sForte / 60, 1), forte_kwh: R(c.kwhForte, 2)
+    fx: [0,1,2,3].map(i => ({ km: R(c.fxKm[i], 1), kwh: R(c.fxKwh[i] * q.f, 2), min: R(c.fxS[i] / 60, 0),
+      kmkwh: c.fxKm[i] >= 0.5 && c.fxKwh[i] > 0.02 ? R(c.fxKm[i] / (c.fxKwh[i] * q.f), 1) : null })),
+    forte_n: c.nForte, forte_min: R(c.sForte / 60, 1), forte_kwh: R(c.kwhForte * q.f, 2)
   };
 }
 
@@ -392,7 +462,13 @@ function odoIni() { try { const o = JSON.parse(localStorage.getItem('kwid_odo') 
 
 // ---- quadradinhos do mapa de todos os dias
 const PASSO = 0.0004;           // ~45 m
-function celulas(pts, dia, mapa = new Map()) {
+// kWh entre dois pontos do GPS: a diferenca da conta acumulada (p[6]) e exata; pontos antigos usam a potencia do momento
+function kwhEntre(a, b) {
+  const dt = b[0] - a[0];
+  if (a[6] != null && b[6] != null) { const d = b[6] - a[6]; if (Math.abs(d) <= 70 * Math.max(dt, 2) / 3600) return d }
+  return -b[4] * dt / 3600;
+}
+function celulas(pts, dia, mapa = new Map(), f = 1) {
   for (let i = 1; i < pts.length; i++) {
     const a = pts[i - 1], b = pts[i], dt = b[0] - a[0], kw = b[4];
     if (dt <= 0 || dt > 120 || kw == null || (b[5] && b[5] !== '0')) continue;
@@ -404,7 +480,7 @@ function celulas(pts, dia, mapa = new Map()) {
     const k = `${Math.floor(la / PASSO)}_${Math.floor(lo / PASSO)}_${s}`;
     let c = mapa.get(k);
     if (!c) { c = { k, la: 0, lo: 0, dx: 0, dy: 0, n: 0, km: 0, kwh: 0, dias: 0, ult: '' }; mapa.set(k, c) }
-    c.la += la; c.lo += lo; c.dx += dx / dkm; c.dy += dy / dkm; c.n++; c.km += dkm; c.kwh += -kw * dt / 3600;
+    c.la += la; c.lo += lo; c.dx += dx / dkm; c.dy += dy / dkm; c.n++; c.km += dkm; c.kwh += kwhEntre(a, b) * f;
     if (c.ult !== dia) { c.dias++; c.ult = dia }
   }
   return mapa;
@@ -413,59 +489,92 @@ function hakm(a1, o1, a2, o2) {
   const r = x => x * Math.PI / 180, h = Math.sin(r(a2 - a1) / 2) ** 2 + Math.cos(r(a1)) * Math.cos(r(a2)) * Math.sin(r(o2 - o1) / 2) ** 2;
   return 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
 }
-// resumo de um dia a partir das leituras guardadas
-function resumoDia(dia, linhas) {
-  const c = novoCalc(); let o0 = null, o1 = null, s0 = null, s1 = null;
+// resumo de um dia a partir das leituras guardadas (c vem do dia anterior, para nao perder o que rodou com o painel fechado)
+function resumoDia(c, dia, linhas) {
+  let o0 = null, o1 = null, s0 = null, s1 = null;
   linhas.sort((a, b) => a.t - b.t);
   for (const p of linhas) {
-    const v = p.v, kw = v.hv != null && v.corrente != null ? v.hv * v.corrente / 1000 : null;
-    amostra(c, p.t, dia, v.vel, kw, v.energia, v.autonomia, v.plugue, 45);
+    const v = p.v; if (!boa(v)) continue;
+    amostra(c, p.t, dia, v, v.corrente != null ? v.hv * v.corrente / 1000 : null, 45);
     if (v.odometro > 0) { if (o0 == null) o0 = v.odometro; o1 = v.odometro }
-    if (v.soc != null) { if (s0 == null) s0 = v.soc; s1 = v.soc }
+    if (s0 == null) s0 = v.soc; s1 = v.soc;
   }
-  return diaDe(dia, c, o0, o1, s0, s1);
+  if (c.dia !== dia) resetDia(c, dia);
+  const r = diaDe(dia, c, o0, o1, s0, s1);
+  r.fim = { eU: c.eU, oU: c.oU, t: c.t, dia: c.dia, vao: c.vao, kmTot: c.kmTot, fi: c.fi, fb: c.fb };
+  return r;
 }
 function diaDe(dia, c, o0, o1, s0, s1) {
-  const od = o0 != null && o1 != null && o1 - o0 < 1000 ? o1 - o0 : 0, km = Math.max(c.km, od);
+  const od = o0 != null && o1 != null && o1 - o0 < 1000 ? o1 - o0 : 0, q = partes(c), km = od > q.km + 1 ? od : q.km;
   const y = +dia.slice(0, 4), m = +dia.slice(4, 6) - 1, d = +dia.slice(6, 8);
-  return { dia, sem: new Date(y, m, d).getDay(), km: R(km, 1), kwh: R(c.kwhMov + c.kwhParado, 2), mov: R(c.kwhMov, 2),
-    parado: R(c.kwhParado, 2), regen: R(c.regen, 2), min: R(c.sMov / 60, 0), odo0: o0, odo1: o1, soc0: s0, soc1: s1 };
+  return { dia, ver: VER, sem: new Date(y, m, d).getDay(), km: R(km, 1), kwh: R(q.kwh, 2), mov: R(q.mov + (c.vaoKm >= 1 ? c.vaoKwh : 0), 2),
+    parado: R(q.parado, 2), regen: R(q.regen, 2), min: R(c.sMov / 60, 0), odo0: o0, odo1: o1, soc0: s0, soc1: s1,
+    vao: R(c.vaoKwh, 2), vkm: R(c.vaoKm, 0), carga: R(c.carga, 1), h: c.hora.map(x => R(x, 3)) };
 }
 // Fecha os dias que ja passaram: guarda o resumo e soma o trajeto no mapa de todos os dias.
-// Cada dia e somado uma vez so (o resumo em "dias" marca que ja foi).
+// Cada trajeto e somado uma vez so (o resumo em "dias" marca que ja foi). Resumo feito pela conta antiga e refeito
+// a partir das leituras guardadas (o mapa nao e somado de novo).
 let fechando = false;
 async function fechaDias() {
   if (fechando || SIM) return; fechando = true;
   try {
-    const feitos = new Set((await todos('dias')).map(d => d.dia)), h = hoje();
-    const ds = [...new Set([...(await diasGuardados('linhas')), ...(await diasGuardados('gps'))])].filter(d => d < h && !feitos.has(d)).sort();
+    const recs = new Map((await todos('dias')).map(d => [d.dia, d])), h = hoje(), tinha = new Set(recs.keys());
+    const ds = [...new Set([...(await diasGuardados('linhas')), ...(await diasGuardados('gps'))])].filter(d => d < h && (!recs.has(d) || recs.get(d).ver !== VER)).sort();
+    let c = null, ant = null;
     for (const dia of ds) {
-      const res = resumoDia(dia, await doDia('linhas', dia));
-      const pts = (await doDia('gps', dia)).map(g => g.p).sort((a, b) => a[0] - b[0]);
-      const novas = celulas(pts, dia), velhas = new Map((await todos('celulas')).map(c => [c.k, c]));
-      const junta = [];
-      for (const [k, n] of novas) {
-        const v = velhas.get(k);
-        if (v) { for (const f of ['la', 'lo', 'dx', 'dy', 'n', 'km', 'kwh']) v[f] += n[f]; v.dias++; v.ult = dia; junta.push(v) } else junta.push(n);
+      const p = [...recs.keys()].filter(d => d < dia).sort().pop();
+      if (!c || ant !== p) { c = novoCalc(); const f = p && recs.get(p).fim; if (f) Object.assign(c, JSON.parse(JSON.stringify(f))) }
+      c.media = mediaDias([...recs.values()].filter(d => d.dia < dia)); c.pendDia = null;
+      const res = resumoDia(c, dia, await doDia('linhas', dia)), grava2 = [res], x = c.pendDia, o = x && recs.get(x.dia);
+      if (o) {                      // o que rodou ontem depois de fechar o painel volta para ontem
+        for (const [a, b] of [['km', x.km], ['kwh', x.kwh], ['mov', x.kwh], ['vao', x.kwh], ['vkm', x.km]]) o[a] = R((o[a] || 0) + b, 2);
+        grava2.push(o);
       }
-      await poe('celulas', junta);
-      await poe('dias', [res]);
+      if (!tinha.has(dia)) {
+        const pts = (await doDia('gps', dia)).map(g => g.p).sort((a, b) => a[0] - b[0]);
+        const novas = celulas(pts, dia, undefined, partes(c).f), velhas = new Map((await todos('celulas')).map(q => [q.k, q])), junta = [];
+        for (const [k, n] of novas) {
+          const v = velhas.get(k);
+          if (v) { for (const f of ['la', 'lo', 'dx', 'dy', 'n', 'km', 'kwh']) v[f] += n[f]; v.dias++; v.ult = dia; junta.push(v) } else junta.push(n);
+        }
+        await poe('celulas', junta);
+      }
+      await poe('dias', grava2);
+      recs.set(dia, res); ant = dia; histCache.t = 0;
     }
-  } catch (e) {}
+    E.calc.media = mediaDias([...recs.values()]);
+  } catch (e) { E.erroDias = String(e && e.stack || e) }
   fechando = false;
 }
-// Previsao: quanto voce costuma gastar num dia como hoje (dia util ou fim de semana), tirado dos dias guardados
-function mediana(l) { if (!l.length) return null; const s = [...l].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2 }
-function previsao(dias, r, v) {
-  const fds = d => d === 0 || d === 6, hojeFds = fds(new Date().getDay());
-  const uteis = dias.filter(d => d.km >= 2 && d.kwh > 0.3);
-  const iguais = uteis.filter(d => fds(d.sem) === hojeFds);
-  const base = (iguais.length >= 3 ? iguais : uteis).slice(-10);
-  if (!base.length) return { n: 0, precisa: 5 };
-  const kwh = mediana(base.map(d => d.kwh)), km = mediana(base.map(d => d.km));
-  const usado = r.dia_kwh || 0, falta = Math.max(0, kwh - usado);
-  const out = { n: uteis.length, precisa: 5, base: base.length, igual: iguais.length >= 3, kwh: R(kwh, 1), km: R(km, 0),
-    usado: R(usado, 1), falta: R(falta, 1), kmkwh: kwh > 0 ? R(km / kwh, 1) : null };
+// media dos ultimos 10 dias, em kWh por km, com paradas e ar: e o ponto de partida da autonomia
+const valido = d => d.km >= 5 && d.kwh > 0.5 && d.kwh / d.km > 0.05 && d.kwh / d.km < 0.4;
+function mediaDias(dias) {
+  const l = dias.filter(valido).sort((a, b) => a.dia < b.dia ? -1 : 1).slice(-10);
+  return (CONS_PADRAO * 60 + l.reduce((a, d) => a + d.kwh, 0)) / (60 + l.reduce((a, d) => a + d.km, 0));
+}
+// Previsao: quanto voce costuma gastar num dia como hoje, tirado dos dias guardados.
+// Procura o mesmo dia da semana; se tem menos de 3, dia util ou fim de semana; senao, todos.
+function quantil(l, q) { if (!l.length) return null; const s = [...l].sort((a, b) => a - b), i = (s.length - 1) * q, j = Math.floor(i); return s[j] + (s[Math.min(j + 1, s.length - 1)] - s[j]) * (i - j) }
+const mediana = l => quantil(l, 0.5), fimSem = d => d === 0 || d === 6;
+function parecidos(uteis, sem) {
+  const mesmo = uteis.filter(d => d.sem === sem), tipo = uteis.filter(d => fimSem(d.sem) === fimSem(sem));
+  return mesmo.length >= 3 ? { q: 'dia', l: mesmo.slice(-6) } : tipo.length >= 3 ? { q: 'tipo', l: tipo.slice(-10) } : { q: '', l: uteis.slice(-10) };
+}
+// quanto aquele dia ainda gastou depois desta hora
+const depoisDe = (d, hr) => d.h ? d.h.reduce((a, x, i) => a + x * limita(i + 1 - hr, 0, 1), 0) : null;
+function previsao(dias, r, v, ag = new Date()) {
+  const uteis = dias.filter(valido), { q, l } = parecidos(uteis, ag.getDay());
+  if (!l.length) return { n: 0, precisa: 5 };
+  const kwh = mediana(l.map(d => d.kwh)), km = mediana(l.map(d => d.km)), hr = ag.getHours() + ag.getMinutes() / 60;
+  const usado = r.dia_kwh || 0, resto = l.map(d => depoisDe(d, hr)).filter(x => x != null);
+  const falta = resto.length ? Math.max(0, mediana(resto)) : Math.max(0, kwh - usado);
+  const out = { n: uteis.length, precisa: 5, base: l.length, igual: q, kwh: R(kwh, 1), km: R(km, 0),
+    usado: R(usado, 1), falta: R(falta, 1), fecha: R(usado + falta, 1), kmkwh: kwh > 0 ? R(km / kwh, 1) : null };
+  if (resto.length >= 4) { out.de = R(usado + Math.max(0, quantil(resto, 0.2)), 1); out.ate = R(usado + Math.max(0, quantil(resto, 0.8)), 1) }
+  // confere a propria previsao: o que teria dito em cada dia passado, contra o que aconteceu
+  const erros = [];
+  for (let i = 3; i < uteis.length; i++) erros.push(Math.abs(mediana(parecidos(uteis.slice(0, i), uteis[i].sem).l.map(d => d.kwh)) - uteis[i].kwh));
+  const ult = erros.slice(-7); if (ult.length >= 3) { out.erro = R(ult.reduce((a, x) => a + x, 0) / ult.length, 1); out.erro_n = ult.length }
   if (v.energia > 0 && v.soc > 0) {
     const sobra = v.energia - falta;
     out.soc_fim = R(Math.max(0, v.soc * sobra / v.energia), 0);
@@ -482,7 +591,7 @@ async function historicoGeral() {
   const h = hoje(), mapa = new Map();
   for (const c of histCache.cel) mapa.set(c.k, { ...c });
   // hoje entra ao vivo (sem gravar: so vai para o banco quando o dia fechar)
-  for (const [k, n] of celulas(E.traj, h)) {
+  for (const [k, n] of celulas(E.traj, h, undefined, partes(E.calc).f)) {
     const v = mapa.get(k);
     if (v) { for (const f of ['la', 'lo', 'dx', 'dy', 'n', 'km', 'kwh']) v[f] += n[f]; v.dias++ } else mapa.set(k, n);
   }
@@ -502,20 +611,18 @@ async function importaDia() {
   const dia = hoje(), corte = Date.now() / 1000 - 3600;
   let desde = 0;
   try {
+    // continua de onde parou, mesmo se foi ontem: assim o que rodou com o painel fechado aparece na proxima leitura
     const s = JSON.parse(localStorage.getItem('kwid_calc') || 'null');
-    if (s && s.c && s.c.dia === dia) { Object.assign(E.calc, s.c); desde = s.c.t || 0 }
+    if (s && s.c && s.c.ver === VER) { Object.assign(E.calc, s.c); desde = s.c.t || 0 }
   } catch (e) {}
   const linhas = (await doDia('linhas', dia)).sort((a, b) => a.t - b.t);
   const pri = linhas.find(p => p.v.odometro > 0);
   if (pri) { const o = odoIni(); if (o == null || pri.v.odometro < o) try { localStorage.setItem('kwid_odo', JSON.stringify({ dia, ini: pri.v.odometro })) } catch (e) {} }
   for (const p of linhas) {
-    if (p.t <= desde) {
-      if (p.t >= corte && p.v.soc != null) { const v = p.v, kw = v.hv != null && v.corrente != null ? v.hv * v.corrente / 1000 : null; E.hist.push([Math.round(p.t), v.soc, R(kw, 2), v.temp, v.vel, null, v.autonomia]) }
-      continue;
-    }
-    const v = p.v, kw = v.hv != null && v.corrente != null ? v.hv * v.corrente / 1000 : null;
-    amostra(E.calc, p.t, dia, v.vel, kw, v.energia, v.autonomia, v.plugue, 45);
-    if (p.t >= corte && v.soc != null) E.hist.push([Math.round(p.t), v.soc, R(kw, 2), v.temp, v.vel, R(E.calc.real, 0), v.autonomia]);
+    const v = p.v; if (!boa(v)) continue;
+    const kw = v.corrente != null ? v.hv * v.corrente / 1000 : null, novo = p.t > desde;
+    if (novo) amostra(E.calc, p.t, dia, v, kw, 45);
+    if (p.t >= corte) E.hist.push([Math.round(p.t), v.soc, R(kw, 2), v.temp, v.vel, novo ? R(E.calc.real, 0) : null, v.autonomia]);
   }
   for (const g of (await doDia('gps', dia))) E.traj.push(g.p);
 }
@@ -640,7 +747,7 @@ function completar() {
   const v = E.v;
   v.kw = v.hv != null && v.corrente != null ? R(v.hv * v.corrente / 1000, 2) : null;
   const t = Date.now() / 1000;
-  amostra(E.calc, t, hoje(), v.vel, v.kw, v.energia, v.autonomia, v.plugue);
+  amostra(E.calc, t, hoje(), v, v.kw);
   if (v.soc != null) {
     E.hist.push([Math.round(t), v.soc, v.kw, v.temp, v.vel, R(E.calc.real, 0), v.autonomia]);
     if (E.hist.length > 3600) E.hist.splice(0, E.hist.length - 3600);
@@ -650,6 +757,20 @@ function completar() {
     const s = {}; DIDS.concat(LUZ).forEach(d => { s[d[1]] = v[d[1]] });
     grava('linhas', { dia: hoje(), t, v: s }); salvaCalc(); lembraOdo(v.odometro);
   }
+}
+// Com o carro desligado a central ainda responde por alguns minutos, mas com numeros errados. Esses nao entram na tela.
+function aceita(k, x) {
+  const u = E.v[k], off = E.v.hv != null && E.v.hv < 150;
+  switch (k) {
+    case 'autonomia': return x < 1000 && !(off && x === 0);
+    case 'soc': return x > 0 && x <= 100 && (!off || (u == null ? x < 100 : Math.abs(x - u) < 1.5));
+    case 'energia': return x > 0 && x < 27.5 && (!off || (u == null ? x !== 11.2 : Math.abs(x - u) < 0.3));
+    case 'odometro': return x > 1000 && (u == null || (x >= u && x - u < 3000));
+    case 'soh': return x > 40 && x <= 100;
+    case 'plugue': return x !== 7;
+    case 'temp': case 'temp_max': case 'temp_agua': return !off || u == null || Math.abs(x - u) < 5;
+  }
+  return true;
 }
 async function passo() {
   // so le depois que a conexao terminou de ser montada (antes, os pedidos se misturavam com os da conexao
@@ -673,7 +794,8 @@ async function passo() {
   const l = E.fila.shift();
   const x = valor(await enviar(l[0]), l);
   // resposta atrasada nao apaga o ultimo valor bom (a tela nao fica piscando)
-  if (x != null) { E.v[l[1]] = x; E.ultimaResp = Date.now(); if (l[1] === 'vel' && window.aoVel) window.aoVel(x) }
+  if (x != null) E.ultimaResp = Date.now();
+  if (x != null && aceita(l[1], x)) { E.v[l[1]] = x; if (l[1] === 'vel' && window.aoVel) window.aoVel(x) }
   if (E.vazios >= 15) throw new Error('adaptador parou de responder');
 }
 async function laco() {
@@ -693,10 +815,11 @@ async function lacoSim() {
   setInterval(() => { const q = window.C3 && C3.velSim(); if (q != null) { E.v.vel = R(q * 3.6, 1); if (window.aoVel) window.aoVel(E.v.vel) } }, 250);
   for (;;) {
     const s = Date.now() / 1000, v = E.v;
-    v.soc = R(62 - (s % 900) / 60, 2); v.hv = R(268 + v.soc / 10 + 3 * Math.sin(s / 7), 1);
+    E.simE = (E.simE > 5 ? E.simE : 15) - (v.kw ? -v.kw * 0.95 * 2 / 3600 : 0);
+    v.energia = R(E.simE, 3); v.soc = R(E.simE / 0.2404, 2); v.hv = R(268 + v.soc / 10 + 3 * Math.sin(s / 7), 1);
     v.corrente = R(-30 * Math.sin(s / 15) - 8, 2); v.temp = 29; v.temp_max = 30; v.temp_agua = 41;
-    v.energia = R(v.soc * 0.24, 2); v.pot_desc = 50; v.pot_carga = 37; v.soh = 89; v.bat12 = 13.3;
-    v.odometro = 99654; v.autonomia = Math.round(v.soc * 2); v.plugue = 0; v.estado = 5; v.isolamento = 0; v.inv_a = 0;
+    v.pot_desc = 50; v.pot_carga = 37; v.soh = 89; v.bat12 = 13.3;
+    v.odometro = 99654; v.autonomia = Math.round(v.energia / 0.114); v.plugue = 0; v.estado = 5; v.isolamento = 0; v.inv_a = 0;
     if (!(window.C3 && C3.velSim() != null)) v.vel = Math.max(0, R(45 + 40 * Math.sin(s / 40), 1));
     v.marcha = 4; v.freio = v.kw > 4 ? 2 : 1; v.luzfreio = 0;
     if (/[?&]re=1/.test(location.search)) { v.marcha = 2; v.vel = 4; v.freio = 1 }
@@ -710,7 +833,7 @@ function dados(url) {
   const m = /desde=(\d+)/.exec(url), desde = m ? +m[1] : 0;
   const r = resumo(E.calc, E.v.energia, E.v.soc), o0 = odoIni();
   // o odometro do carro e a garantia: se a conta pela velocidade ficou para tras, vale o que o carro rodou
-  if (!SIM && o0 != null && E.v.odometro > 0 && E.v.odometro - o0 > (r.dia_km || 0) && E.v.odometro - o0 < 1000) r.dia_km = E.v.odometro - o0;
+  if (!SIM && o0 != null && E.v.odometro > 0 && E.v.odometro - o0 > (r.dia_km || 0) + 1 && E.v.odometro - o0 < 1000) r.dia_km = E.v.odometro - o0;
   return { adaptador: E.adaptador, carro: Date.now() - E.ultimaResp < 15000, erro: E.erro, simulado: SIM, porta: 'Bluetooth',
     v: E.v, r, cargas: E.cargas, hist: E.hist.filter(p => p[0] > desde) };
 }
@@ -723,15 +846,20 @@ window.fetch = async (u, op) => {
     // ?dia=AAAAMMDD: trajeto guardado daquele dia (calendario do mapa); sem dia: o de hoje, ao vivo
     const m = /dia=(\d{8})/.exec(s);
     if (m && m[1] !== hoje()) return json({ pts: (await doDia('gps', m[1])).map(g => g.p).sort((a, b) => a[0] - b[0]) });
-    return json({ pts: E.traj });
+    return json({ pts: E.traj, f: partes(E.calc).f });
   }
   if (s.startsWith('/historico')) return json(await historicoGeral());
   if (s.startsWith('/gps')) {
     try {
       const g = JSON.parse(op.body), v = E.v;
       if (g.lat != null && g.lon != null) {
-        const p = [Math.round(Date.now() / 1000), g.lat, g.lon, v.energia, v.kw, v.plugue];
-        E.traj.push(p); if (E.traj.length > 20000) E.traj.shift();
+        // guarda um ponto a cada 12 m (ou 5 s parado): antes era 1 por segundo e o mapa do dia perdia o comeco depois de 5 h
+        const ag = Date.now() / 1000, c = E.calc, u = E.traj[E.traj.length - 1];
+        if (u && ag - u[0] < 5 && hakm(u[1], u[2], g.lat, g.lon) < 0.012) return new Response('ok');
+        // conta acumulada de energia ate este instante: a diferenca entre dois pontos e o gasto exato do trecho
+        const acum = v.kw != null && ag - c.t < 10 ? R(c.intTot - v.kw * (ag - c.t) / 3600, 5) : null;
+        const p = [Math.round(ag * 10) / 10, g.lat, g.lon, v.energia, v.kw, v.plugue, acum];
+        E.traj.push(p); if (E.traj.length > 40000) E.traj.shift();
         if (!SIM) grava('gps', { dia: hoje(), p, spd: g.spd, acc: g.acc });
       }
     } catch (e) {}
@@ -1027,7 +1155,7 @@ function render(d){
   $('ene2').innerHTML=u(v.energia,1,'kWh');$('dkm2').innerHTML=u(r.dia_km,1,'km');
 
   $('dkm').innerHTML=u(r.dia_km,1,'km');$('dtempo').textContent=`${hm(r.dia_min_mov)} andando, ${hm(r.dia_min_par)} parado`;
-  $('dkwh').innerHTML=u(r.dia_kwh,1,'kWh');$('dpartes').textContent=`${nf(r.dia_mov,1)} andando, ${nf(r.dia_parado,1)} em paradas longas`;
+  $('dkwh').innerHTML=u(r.dia_kwh,1,'kWh');$('dpartes').textContent=`${nf(r.dia_mov,1)} andando, ${nf(r.dia_parado,1)} em paradas longas${r.dia_vao>=.05?`, ${nf(r.dia_vao,1)} com o painel fechado`:''}`;
   $('dmed').innerHTML=u(r.dia_kmkwh,1,'km por kWh');$('dreg').innerHTML=u(r.dia_regen,1,'kWh');
   $('dregkm').textContent=r.dia_regen!=null&&r.kmkwh?`cerca de ${nf(r.dia_regen*r.kmkwh)} km de volta`:'';
   $('pkw').innerHTML=r.parado_kw==null?(v.vel>=1.5?'Andando':'Medindo'):u(r.parado_kw,2,'kW');
@@ -1131,11 +1259,13 @@ function desloca(ll,px){if(ll.length<2)return ll;const P=ll.map(x=>L_map.latLngT
     return L_map.layerPointToLatLng(L.point(q.x-dy*px,q.y+dx*px))})}
 function hakm(a,b){const R=6371,d=x=>x*Math.PI/180,dla=d(b[0]-a[0]),dlo=d(b[1]-a[1]);const h=Math.sin(dla/2)**2+Math.cos(d(a[0]))*Math.cos(d(b[0]))*Math.sin(dlo/2)**2;return 2*R*Math.asin(Math.min(1,Math.sqrt(h)))}
 // junta pontos seguidos da mesma cor em trechos, e soma km e kWh de cada cor
-function trechos(p){const km=[0,0,0,0,0],kwh=[0,0,0,0,0],runs=[];let run=null,pg=0,pr=0,gLL=null,rLL=null;
+// f acerta a potencia medida com o contador de energia da bateria; p[6] e a energia acumulada em cada ponto
+function trechos(p,f=1){const km=[0,0,0,0,0],kwh=[0,0,0,0,0],runs=[];let run=null,pg=0,pr=0,gLL=null,rLL=null;
   for(let i=1;i<p.length;i++){const a=[p[i-1][1],p[i-1][2]],b=[p[i][1],p[i][2]],dkm=hakm(a,b),dt=p[i][0]-p[i-1][0];
     if(dkm>2||dt>120||dt<0){run=null;continue}
     const kw=p[i][4];if(kw==null||p[i][5]){run=null;continue}
-    const c=catKw(kw);km[c]+=dkm;kwh[c]+=Math.abs(kw)*dt/3600;
+    const a6=p[i-1][6],b6=p[i][6];let e=-kw*dt/3600;if(a6!=null&&b6!=null&&Math.abs(b6-a6)<=70*Math.max(dt,2)/3600)e=b6-a6;
+    const c=catKw(kw);km[c]+=dkm;kwh[c]+=(c===0?-e:e)*f;
     if(-kw>pg){pg=-kw;gLL=b}if(kw>pr){pr=kw;rLL=b}
     if(!run||run.c!==c){run={c,ll:[a]};runs.push(run)}run.ll.push(b)}
   return{km,kwh,runs,pg,pr,gLL,rLL}}
@@ -1166,7 +1296,7 @@ async function mapaTick(){
   const p=d.pts||[];
   $('m_hint').textContent=p.length?'Cada sentido fica do seu lado da rua: descida e subida da mesma rua aparecem lado a lado. Toque nos botões para ir até o ponto.':dia?'Este dia não tem trajeto com GPS guardado.':(gpsErro?'Toque em Permitir localização e deixe o GPS do aparelho ligado.':'Esperando o GPS do aparelho…');
   const assin=(dia||'hoje')+'|'+p.length+'|'+L_tema;if(assin===L_assin)return;L_assin=assin;
-  const t=trechos(p),km=t.km,kwh=t.kwh;L_gLL=t.gLL;L_rLL=t.rLL;
+  const t=trechos(p,d.f||1),km=t.km,kwh=t.kwh;L_gLL=t.gLL;L_rLL=t.rLL;
   L_pts=p.map(q=>[q[1],q[2]]);
   if(L_cam)L_map.removeLayer(L_cam);L_cam=L.layerGroup().addTo(L_map);
   L_runs=t.runs;if(!L_zoomOk){L_map.on('zoomend',desenhaTrilha);L_zoomOk=true}
@@ -1262,15 +1392,15 @@ async function diasTick(){
   if(!p.kwh){$('p_cheio').hidden=true;
     $('p_vazio').textContent=`Estou aprendendo como são os seus dias. Depois de ${prec} dias rodando, mostro quanto você costuma gastar por dia e com quanto de bateria vai fechar o dia. Dias guardados até agora: ${n}.`}
   else{$('p_cheio').hidden=false;
-    $('p_vazio').textContent=n<prec?`Ainda aprendendo: ${n} de ${prec} dias. A previsão fica mais certa a cada dia.`:'';
-    $('p_tit').textContent=p.igual?(fds()?'Num fim de semana você costuma gastar':'Num dia útil você costuma gastar'):'Num dia normal você costuma gastar';
+    $('p_vazio').textContent=n<prec?`Ainda aprendendo: ${n} de ${prec} dias. A previsão fica mais certa a cada dia.`:p.erro!=null?`Nos últimos ${p.erro_n} dias, a previsão errou em média ${nf(p.erro,1)} kWh por dia.`:'';
+    $('p_tit').textContent=p.igual==='dia'?['Num domingo','Numa segunda','Numa terça','Numa quarta','Numa quinta','Numa sexta','Num sábado'][new Date().getDay()]+' você costuma gastar':p.igual?(fds()?'Num fim de semana você costuma gastar':'Num dia útil você costuma gastar'):'Num dia normal você costuma gastar';
     $('p_kwh').innerHTML=nf(p.kwh,1)+'<small>kWh</small>';
-    $('p_exp').textContent=`rodando uns ${nf(p.km)} km. Hoje já foram ${nf(p.usado,1)} kWh, faltam uns ${nf(p.falta,1)} kWh.`;
+    $('p_exp').textContent=`rodando uns ${nf(p.km)} km. `+(p.falta<.1?(p.usado>.05?`Hoje foram ${nf(p.usado,1)} kWh, e a esta hora o seu dia costuma já ter acabado.`:'A esta hora o seu dia costuma já ter acabado.'):`Hoje já foram ${nf(p.usado,1)} kWh e devem faltar uns ${nf(p.falta,1)}: o dia fecha em ${p.de!=null&&p.ate-p.de>=.4?`${nf(p.de,1)} a ${nf(p.ate,1)}`:`uns ${nf(p.fecha,1)}`} kWh.`);
     $('p_fim').innerHTML=p.soc_fim==null?'—':nf(p.soc_fim)+'<small>%</small>';$('p_fim').style.color=p.soc_fim!=null&&!p.aguenta?'var(--bad)':'';
     $('p_fimexp').textContent=p.soc_fim==null?'Conecte ao carro para calcular.':(p.aguenta?'Dá para fechar o dia sem carregar.':'Vai precisar carregar hoje.')+(p.dias_carga?` A carga de agora dá para ${nf(p.dias_carga,1)} dias assim.`:'')}
   barras(h.dias.slice(-14),p.kwh);
   const k=JSON.stringify(h.dias.slice(-30));if(k===D_assin)return;D_assin=k;
-  $('d_tab').innerHTML=[...h.dias].reverse().slice(0,30).filter(d=>d.km>0||d.kwh>0).map(d=>`<tr><td>${dataTxt(d.dia)}</td><td>${nf(d.km,1)} km</td><td>${nf(d.kwh,1)} kWh</td><td>${d.km>=1&&d.mov>0?nf(d.km/d.mov,1)+' km/kWh':'—'}</td><td>${nf(d.regen,1)} kWh</td><td>${d.soc0!=null&&d.soc1!=null?nf(d.soc0)+'% → '+nf(d.soc1)+'%':d.soc1!=null?'agora '+nf(d.soc1)+'%':'—'}</td></tr>`).join('')||'<tr><td colspan="6">Nenhum dia guardado ainda.</td></tr>'}
+  $('d_tab').innerHTML=[...h.dias].reverse().slice(0,30).filter(d=>d.km>0||d.kwh>0).map(d=>`<tr><td>${dataTxt(d.dia)}</td><td>${nf(d.km,1)} km</td><td>${nf(d.kwh,1)} kWh${d.vao>=.3?`<small>${nf(d.vao,1)} com o painel fechado</small>`:''}</td><td>${d.km>=1&&d.mov>0?nf(d.km/d.mov,1)+' km/kWh':'—'}</td><td>${nf(d.regen,1)} kWh</td><td>${d.soc0!=null&&d.soc1!=null?nf(d.soc0)+'% → '+nf(d.soc1)+'%':d.soc1!=null?'agora '+nf(d.soc1)+'%':'—'}</td></tr>`).join('')||'<tr><td colspan="6">Nenhum dia guardado ainda.</td></tr>'}
 function barras(ds,media){const cv=$('g3'),W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;if(!W||!H)return;
   cv.width=W*dpr;cv.height=H*dpr;const g=cv.getContext('2d'),css=getComputedStyle(document.documentElement),cor=n=>css.getPropertyValue(n).trim();g.scale(dpr,dpr);
   const L=40,T=22,B=44,w=W-L-8,h=H-T-B,mx=Math.max(1,media||0,...ds.map(d=>d.kwh||0))*1.12,n=Math.max(7,ds.length),bw=w/n;
