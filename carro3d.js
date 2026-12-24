@@ -110,7 +110,7 @@ void main(){vec4 c=texture2D(m,u);if(c.a<.5)discard;
   // ---- textos por cima (carga na bateria, potencia no motor)
   const cv = r.domElement; el.prepend(cv);
   let rua = null, via = { estado: 'gps', rua: '', prox: null }; try { const M = await import('./rua.js?v=84208380'); rua = M.criaRua(cena, v => { via = v }) } catch (e) { via.estado = 'fora'; console.warn('ruas fora:', e) }
-  let viz = null; try { const M = await import('./vizinhos.js?v=aff3c0e1'); viz = M.criaVizinhos(cena) } catch (e) { console.warn('vizinhos fora:', e) }   // carros que a camera ve
+  let viz = null; try { const M = await import('./vizinhos.js?v=a4fb1365'); viz = M.criaVizinhos(cena) } catch (e) { console.warn('vizinhos fora:', e) }   // carros que a camera ve
   let calc = null; if (rua && !/[?&]sim=1/.test(location.search)) try { const M = await import('./sensor.js?v=317b9318'); calc = M.criaCalculo((w, dt, q) => { if (!car.re) rua.gira(w, dt, q) }); M.ligaSensor(calc) } catch (e) { console.warn('sensor fora:', e) }
   const rot = c => { const d = document.createElement('div'); d.className = 'c3r ' + c; d.hidden = true; el.append(d); return d }, rBat = rot('bat3'), rMot = rot('mot3'), rEsq = rot('via3'), rDir = rot('via3');
 
@@ -216,6 +216,7 @@ void main(){vec4 c=texture2D(m,u);if(c.a<.5)discard;
     // velocidade na hora em que o carro responde
     vel(kmh) { car.vel = kmh; if (rua) rua.velo(car.re ? 0 : kmh / 3.6); if (calc && !car.re) calc.velocidade(kmh / 3.6, performance.now()); suja = true }, via: () => via,
     vizinhos(l) { if (viz) { viz.lista(l); suja = true } }, quemEsta: () => viz ? viz.info() : null,
+    foto(l = 640) { if (!W) return null; r.render(cena, cam); const c = document.createElement('canvas'); c.width = l; c.height = Math.round(l * H / W); c.getContext('2d').drawImage(r.domElement, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .6) },
     raiox(v) { raio = v; ve(v ? 'dentro' : 'tras') }, ativo(v) { ativo = v; if (v) { suja = true; mede() } }, vista: ve,
     vistas: VISTA, info: () => ({ rua: rua && rua.info(), tri: r.info.render.triangles, chamadas: r.info.render.calls, pr, passo, custo }),
     adianta(seg) { for (let i = 0, t = ult; i < seg * 25; i++) desenha(t += 40) }

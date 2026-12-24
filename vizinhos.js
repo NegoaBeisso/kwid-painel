@@ -56,10 +56,11 @@ export function criaVizinhos(cena) {
 }
 
 // ------------------------------------------------------------ conversa com o notebook
-export function criaOlho(aoChegar, aoMudar) {
+export function criaOlho(aoChegar, aoMudar, relata) { // relata: o que mandar quando o notebook pedir para ver a tela
   const q = /[?&]olho=(\w+)/.exec(location.search), modo = q ? q[1] : '', URL_ = modo === 'local' ? 'http://127.0.0.1:8080/aovivo' : 'http://192.168.137.1:8080/aovivo';
   let on = false, ctl = null, tempo = 0, volta = 0, espera = 2000, est = 'desligado', n = 0; const diz = (e, k = 0) => { if (e !== est || k !== n) { est = e; n = k; aoMudar(est, n) } };
-  const linha = s => { let d; try { d = JSON.parse(s) } catch (e) { return } if (d.v !== 1 || !Array.isArray(d.l)) return; const l = d.l.filter(a => Array.isArray(a) && a.length >= 6 && a.slice(2, 6).every(Number.isFinite)); aoChegar(l); diz(d.estado === 'ok' ? 'ok' : d.estado === 'abrindo' ? 'abrindo' : 'semcamera', l.length) };
+  let pedido = 0; async function mostra(p) { try { await fetch(URL_.replace('/aovivo', '/tela'), { method: 'POST', body: JSON.stringify({ pede: p, ...relata() }), cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', ...(modo === 'local' ? {} : { targetAddressSpace: 'local' }) }) } catch (e) { console.info('tela:', e.message) } }
+  const linha = s => { let d; try { d = JSON.parse(s) } catch (e) { return } if (d.v !== 1 || !Array.isArray(d.l)) return; const l = d.l.filter(a => Array.isArray(a) && a.length >= 6 && a.slice(2, 6).every(Number.isFinite)); aoChegar(l); if (d.pede && d.pede !== pedido && relata) { pedido = d.pede; mostra(pedido) } diz(d.estado === 'ok' ? 'ok' : d.estado === 'abrindo' ? 'abrindo' : 'semcamera', l.length) };
   async function conversa() {
     const c = ctl = new AbortController(), vigia = () => { clearTimeout(tempo); tempo = setTimeout(() => c.abort(), 7000) }; if (est !== 'semnote') diz('procurando'); tempo = setTimeout(() => c.abort(), 45000); // tempo para a pessoa responder a pergunta do Chrome
     try {
